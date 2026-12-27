@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Unicron Orbit · Interactive 3D Transformation</title><link rel="icon" href="orbit.svg"><meta name="description" content="Watch Unicron transform from planet to robot in this fan-made 3D animation. Pause, rotate and zoom in to see how the parts fit together."><meta property="og:title" content="Unicron Orbit"><meta property="og:description" content="Watch Unicron transform from planet to robot in this fan-made 3D animation. Pause, rotate and zoom in to see how the parts fit together."><meta name="theme-color" content="#070c20">
+<style>*{box-sizing:border-box}body{margin:0;background:#080b12;color:#edf1f9;font:14px system-ui;overflow:hidden}canvas{touch-action:none;display:block}header,footer{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{top:4%}footer{bottom:4%;justify-content:center}b{letter-spacing:.32em;font-size:20px}em{font:12px monospace;color:#f5a063;letter-spacing:.18em}small{color:#a8aec3;margin-left:auto}button{background:#161d2de0;border:1px solid #3e4b65;border-radius:7px;padding:9px 14px;color:white;cursor:pointer}button:hover,button.on{color:#ffb065;border-color:#ed9854}#music{margin-left:12px}aside{position:fixed;right:2%;top:16%;background:#101522;padding:9px;color:#b5c1d8;font-size:12px}img{display:block;width:min(28vw,420px);margin-bottom:7px}@media(max-width:760px){small,em{display:none}button{padding:6px 9px}footer{bottom:1%;gap:4px}header{top:1%}b{font-size:14px}aside{top:10%}}</style>
+<style>input{width:100%;accent-color:#ff9846}select{color:white;background:#121b2d;padding:7px}footer{background:#05081294;padding:10px}footer{gap:5px}footer button{padding:7px 10px}#go{background:#ef9c50;color:black}</style><style>
+header button:not(#music),footer>button:not(#go),footer>select{display:none!important}
+header{top:3%;flex-wrap:nowrap}header em{font:14px system-ui;color:#ddd}
+footer{bottom:3%;left:5%;right:5%;padding:9px 14px;background:#080e1dd9;border:1px solid #ffffff26;border-radius:16px;flex-wrap:nowrap;gap:16px}
+footer input{flex:1;min-width:0;cursor:pointer}footer #go{order:-1;min-width:90px;font-size:16px;font-weight:600}
+#music{margin-left:auto;white-space:nowrap}header small{margin-left:auto}
+@media(max-width:620px){header small{display:none}header em{font-size:11px}header b{letter-spacing:.13em}footer{gap:8px}footer #go{min-width:76px;font-size:14px}}
+</style><style>
+footer>#sound46{display:flex!important;align-items:center;gap:10px;flex:none}
+#sound46 #music{width:88px;margin:0;padding:8px;font-size:14px}
+#sound46 input{width:clamp(76px,9vw,158px);flex:none}
+#sound46 output{min-width:4ch;text-align:right;color:#edf1fa;font:14px system-ui;font-variant-numeric:tabular-nums}
+@media(max-width:680px){footer{left:2%;right:2%;padding:6px;gap:6px}footer #go{min-width:54px;padding:8px 5px;font-size:12px}#sound46 #music{width:64px;font-size:12px;padding:7px 2px}footer>#sound46{gap:5px}#sound46 input{width:54px}#sound46 output{font-size:11px}}
+</style><style>
+header{z-index:2}body:has(#multi[aria-pressed=true]) header small{display:none}
+#multi{position:fixed;right:3%;top:max(2.4%,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:#0c1527e6;border-radius:10px;padding:9px 12px;font-size:14px;z-index:4}
+#multi[aria-pressed=true]{color:#ffad60;border-color:#e09657}
+#multi svg{width:16px;height:16px;fill:currentColor}
+header small{padding-right:112px}
+#views{position:fixed;inset:0;pointer-events:none;z-index:1}
+#views::before,#views::after{content:"";position:absolute;background:#98aed74a}
+#views::before{height:100%;left:50%;width:1px}
+#views::after{width:100%;top:50%;height:1px}
+#views span{position:absolute;color:#dbe6fc;left:2%;top:10%;padding:4px 9px;border-radius:5px;font:13px system-ui;background:#0e1930be}
+#views span:nth-child(even){left:52%}#views span:nth-child(n+3){top:52%}
+@media(max-width:680px){#multi{top:3%;right:4%}header em{display:none!important}}
+@media(max-height:550px){#views span{top:15%}header em{display:none!important}footer{bottom:1%;padding-block:4px}}
+</style><button id="multi" type="button" aria-pressed="false" title="Toggle four camera views"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h7v7H9z"/></svg><span>4 Views</span></button>
+<div id="views" hidden><span>Main</span><span>Front</span><span>Side</span><span>Rear</span></div><style>
+body{font-size:16px}header{pointer-events:none}header small{font-size:14px;color:#c3cadd}header em{font-size:13px;letter-spacing:.09em}button:focus-visible,input:focus-visible{outline:2px solid #ffc380;outline-offset:3px}
+footer{bottom:max(3%,env(safe-area-inset-bottom));z-index:2}footer input{min-height:32px}#splash{position:fixed;inset:0;display:grid;place-items:center;background:#050920 url(start.jpg) center/contain no-repeat;z-index:3}#splash span{position:absolute;bottom:8%;font-size:1rem;letter-spacing:.05em;background:#090f23dc;border-radius:8px;padding:10px 18px}
+@media(max-width:850px){header small{display:none}}
+@media(max-width:680px){header{top:max(4%,env(safe-area-inset-top));left:5%;right:5%}header em{margin-left:auto;font-size:12px;display:block;letter-spacing:0}footer #go,#sound46 #music{font-size:14px;min-height:40px;white-space:nowrap}footer #go{min-width:68px}#sound46 output{display:none}}
+@media(max-width:365px){#sound46 input{width:44px}header em{font-size:12px}}
+.brand{display:grid;gap:3px;white-space:nowrap}.brand span{font-size:12px;color:#c3cadd;letter-spacing:.03em}
+header{gap:20px}header small{padding-right:120px;white-space:nowrap}
+@media(max-width:1030px){header small{display:none}}
+@media(max-height:590px){.brand span{display:none}}
+@media(max-width:680px){.brand span{font-size:10px}header{top:3%}#multi{font-size:12px;padding:8px}}
+@media(max-width:330px){.brand span{display:none}}
+</style><header><div class="brand"><b>UNICRON</b><span>Fan-made 3D transformation</span></div><em></em><small>Drag to rotate · Scroll to zoom · Double-click to reset</small><button class="on" id="draw38" aria-pressed="true">Ink on</button><button id="spark38" class="on" aria-pressed="true">Flash on</button><button id="music">Mute</button></header><footer><input aria-label="Timeline" type=range min=261 max=1700><button id="go">Play</button><button id="mode">Detail view</button><button id="palm">Open hand</button><button id="grip">Close fist</button><button id="arms">Arm deployment</button><button id="tones">Teal and silver</button><button id="shoulder26">Shoulder joint</button><button id="hip26">Hip joint</button><button id="rodArm">Arm crank</button><button id="rodFoot">Foot piston</button><button id="hinge">Shoulder hinge</button><button id="inspect">Shoulder drive</button><button id="flight">Flight</button><button id="joint">Chest lock</button><button id="feet">Claws</button><button id="knee">Knee</button><button id="pelvis">Pelvis</button><button id="gears">Chest gears</button><button id="ruby">Ruby core</button><button id="abs">Core</button><button id="start">Planet</button><button id="flex">Joints</button><button id="robot">Robot</button><select id="surface42" aria-label="Panel detail"><option value="">Panels</option><option value="0">Forearm</option><option value="1">Upper arm</option><option value="2">Thigh</option><option value="3">Knee</option></select><select id="focusPart" aria-label="Armor focus"><option value="">Armor focus</option><option value="chest">Chest</option><option value="wrist">Wrist</option><option value="shoulder">Shoulder</option><option value="flank hip">Thigh</option><option value="shin calf sole">Shin and foot</option><option value="back collar">Back and neck</option></select><button id="reset">Reset view</button><select><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></footer><div role="status" id="splash"><span>Loading Unicron…</span></div><script src="orbit.js" defer></script></html>
