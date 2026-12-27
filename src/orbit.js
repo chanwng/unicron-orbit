@@ -173,9 +173,10 @@ function enamel14(col,k){
 
 const head=group(root,'Helmet & mask',0,3.765,.292)
 
-loft(head,D,[[-.53,.56,.44,-.136],[-.33,.799,.613,-.119],[.18,.78,.718,-.08],[.47,.658,.666,-.07],[.677,.406,.457,-.079],[.736,.16,.207,-.08]],32,.87)
+loft(head,D,[[-.44,.56,.284,-.002],[-.33,.799,.421,.032],[.035,.785,.632,.011],[.18,.78,.718,-.08],[.47,.658,.666,-.07],[.677,.406,.457,-.079],[.736,.16,.207,-.08]],32,.87)
 
-loft(head,N,[[-.638,.37,.34,-.066],[-.37,.55,.569,-.06]])
+// The helmet pitches above the level docking flange.
+rod(head,N,[-.315,0,0],[.315,0,0],.53,.53,40,0)
 
 const crest=group(head,'Crown')
 
@@ -301,18 +302,47 @@ const yaw51=group(trunk,'Waist pivot',0,0,.025)
 for(let [a,b,r,c] of [[1.046,1.1,.446,N],[1.1,1.119,.425,O],[1.119,1.218,.391,D],[1.218,1.24,.408,G],[1.24,1.271,.454,N]])
  rod(yaw51,c,[0,a,0],[0,b,0],r,r,32)
 for(let j=0;j<12;j++){let k=group(yaw51,'Index mark');k.rotation.y=j*pi/6;box(k,j%3?B:G,0,1.17,.39,.052,.039,.009)}
-const spindle15=group(neck15,'Neck lift',0,1.42,-.196)
-const base51=group(neck15,'Mast seat',0,1.335,-.196)
-rod(base51,D,[0,0,0],[0,.015,0],.303,.276,32)
-rod(base51,N,[0,.015,0],[0,.085,0],.157,.125,32)
-const sections51=[]
-for(let i=0;i<10;i++){
- let m=group(spindle15,'Mast sleeve '+i),r=.259-.014*i
- let path=[[r-.009,0],[r,0],[r,.211],[r-.009,.211],[r-.009,0]].map(v=>new T.Vector2(...v))
- obj(m,new T.LatheGeometry(path,32),i%2?0x536983:D,0,0,0,0)
- let lip=[[r,.194],[r+.004,.194],[r+.004,.211],[r,.211],[r,.194]].map(v=>new T.Vector2(...v))
- obj(m,new T.LatheGeometry(lip,32),i%3?B:O,0,0,0,0)
- sections51.push(m)
+// The head carries its own short propulsion pack. Both seats are open at the centre.
+const cradle58=group(neck15,'Lower neck cradle',0,1.271,-.196)
+const carrier58=group(neck15,'Head flight pack')
+const shoe58=group(carrier58,'Docking flange')
+function band58(parent,y0,y1,inner,outer,c){
+ const profile=[[inner,y0],[outer,y0],[outer,y1],[inner,y1],[inner,y0]]
+ obj(parent,new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),40),c,0,0,0,0)
+}
+band58(cradle58,.0645,.078,.223,.331,N)
+band58(cradle58,.078,.19,.259,.301,D)
+band58(cradle58,.19,.207,.259,.316,O)
+band58(cradle58,.207,.2369,.259,.325,N)
+for(let i=0;i<8;i++){
+ const shoe=group(cradle58,'Seat rib');shoe.rotation.y=i*pi/4
+ plate(shoe,i%2?D:B,0,.127,.316,.077,.109,.04,.015)
+}
+// The inner plug stays engaged when the helmet lifts slightly for the flight pose.
+band58(shoe58,-.5629,-.534,.224,.316,D)
+band58(shoe58,-.534,-.521,.224,.31,G)
+band58(shoe58,-.521,-.496,.224,.299,N)
+band58(shoe58,-.636,-.563,.224,.245,N)
+band58(shoe58,-.651,-.636,.224,.239,O)
+rod(shoe58,N,[0,-.651,0],[0,-.643,0],.224,.224,32,0)
+rod(carrier58,D,[0,-.641,0],[0,-.478,0],.217,.217,32,0)
+rod(carrier58,N,[0,-.493,0],[0,-.44891,0],.268,.267,32,0)
+for(let j=0;j<12;j++){
+ const key=group(carrier58,'Pitch housing');key.rotation.y=j*pi/6
+ box(key,j%3?B:O,0,-.472,.265,.066,.027,.009,0)
+}
+const jets58=[]
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ const bell=group(shoe58,'Lift nozzle',sx*.114,-.651,sz*.094)
+ for(const [a,b,r,t,c] of [[0,.021,.049,.042,N],[.021,.033,.046,.046,O],[.033,.065,.041,.061,B],[.065,.071,.062,.062,N],[.071,.072,.051,.051,K]]){
+  rod(bell,c,[0,-a,0],[0,-b,0],r,t,16,0)
+ }
+ const jet=group(bell,'Lift exhaust',0,-.073,0)
+ for(const [r,h,c,opacity] of [[.063,.65,0x1674ff,.36],[.045,.54,0x43d5ff,.78],[.028,.413,0xf2ffff,1]]){
+  const mat=new T.MeshBasicMaterial({color:c,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})
+  put(jet,new T.Mesh(new T.ConeGeometry(r,h,12),mat),0,h/2,0)
+ }
+ jets58.push({jet,sx,sz})
 }
 for(let s of [-1,1]){
 
@@ -324,9 +354,9 @@ for(let s of [-1,1]){
 
  for(let z of [-1.34,-1.136]){
 
- rod(jamb,N,[1.538,1.229,z],[1.538,2.82,z],.071)
+ rod(jamb,N,[1.655,1.229,z],[1.655,2.82,z],.071)
 
- rod(jamb,G,[1.538,2.46,z],[1.538,2.76,z],.08)
+ rod(jamb,G,[1.655,2.46,z],[1.655,2.76,z],.08)
 
  }
 
@@ -802,7 +832,7 @@ for(let sign of [-1,1]){
 
  let arm=group(half,'Shoulder',2.338,2.588,-.05);arm.rotation.z=.314;arm.rotation.x=-.025
 
- rod(arm,N,[-.83,0,0],[.628,0,0],.584,.589)
+ rod(arm,N,[-.51,0,0],[.51,0,0],.584,.589)
 
 
 
@@ -810,18 +840,13 @@ for(let sign of [-1,1]){
 
  loft(arm,A,[[.129,.9,.836],[.151,.9,.836]],20,.57,28)
 
- loft(arm,G,[[.151,.9,.836],[.43,.858,.819],[.589,.751,.683],[.773,.47,.512]],20,.57,24)
-
- for(let j of [-1,1]){
-
- let seam=group(arm,'Shoulder inlay');seam.rotation.y=j>0?0:pi
-
- plate(seam,0xb3581e,0,.324,.814,.705,.144,.047,.038)
-
- plate(seam,0xf5ad4d,0,.324,.842,.646,.108,.012,.024)
-
- for(let k of [-1,1])disc(seam,A,k*.264,.324,.853,.025,.01,8)
-
+ // The two lips stop short of the travelling shoe. Heights are in cap space.
+ loft(arm,G,[[.151,.9,.836],[.191,.893,.831],[.219,.848,.794]],20,.57,24)
+ loft(arm,G,[[.475,.795,.756],[.502,.816,.775],[.589,.751,.683],[.773,.47,.512]],20,.57,24)
+ const shoulderLip=group(arm,'Race shoulders')
+ // Transition to a circular seat inside the armour on both cut faces.
+ for(const [y,end] of [[.219,.227],[.475,.467]]){
+  rod(shoulderLip,A,[0,y,0],[0,end,0],.769,.762,64,0)
  }
 
  loft(arm,A,[[-.897,.721,.639],[-.849,.717,.646],[-.813,.623,.589]],12,.49)
@@ -1894,7 +1919,7 @@ function telescope(parent,name,count,length,radius,color,tipColor,taper=.49,last
 
  for(let end=0;end<(chain&&name==="Orbital spar"&&!last33?1:2);end++){
 
- if(name==='Ring main arm')continue
+ if(name==='Ring main arm'||name==='Humeral support'||name==='Return link')continue
  let base=group(parent,'Pivot '+name),rr=radius*(end?1-taper*(count-1)/count:1)
 
  let r=chain?radius*1.34:sole?(end?.085:.113):Math.min(name==="Hip motor"?.186:name==="flank slide"?.219:.303,rr*(heavy?1.31:1.26))
@@ -2096,6 +2121,20 @@ for(let [si,name] of ['Right','Left'].entries()){
 
  plate(rail,G,sign*.733,-2.123,0,.128,.17,1.522,.033)}
 
+ // Short braking jets at the four corners of the wrist bezel.
+ const brakes54=[]
+ for(let sx of [-1,1])for(let sz of [-1,1]){
+  const bell=group(rail,'Wrist vernier',sx*.722,-2.199,sz*.753)
+  bell.quaternion.setFromUnitVectors(up,new V(.28*sx,-1,.29*sz).normalize())
+  for(const [start,end,r0,r1,col] of [[0,.045,.079,.07,N],[.045,.062,.07,.073,O],[.062,.081,.073,.08,D],[.081,.084,.062,.062,K]])
+   rod(bell,col,[0,start,0],[0,end,0],r0,r1,12,0)
+  const jet=group(bell,'Brake plume',0,.085,0)
+  for(const [radius,height,color,alpha] of [[.082,.98,0x1d82ff,.34],[.059,.86,0x52ceff,.72],[.037,.63,0xf1ffff,1]]){
+   const mat=new T.MeshBasicMaterial({color,transparent:true,opacity:alpha,depthWrite:false,blending:T.AdditiveBlending})
+   put(jet,new T.Mesh(new T.ConeGeometry(radius,height,12),mat),0,height/2,0)
+  }
+  brakes54.push({jet,delay:sx*sz>0?1:0})
+ }
  let cap=group(elbow,'Retracting shutter',0,-2.235,-.749)
 
  for(let side of [-1,1]){
@@ -2244,6 +2283,13 @@ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
  elbow.quaternion.copy(local).slerp(new Q().setFromEuler(new T.Euler(-.064-1.27*q(2077,2220)+.944*q(2260,2341)+.3*fly,0,0)),settle)
 
+ for(const {jet,delay} of brakes54){
+  const time=current-delay
+  const burn=clampAt(1343,1349,time)-clampAt(1352,1359,time)
+  const w=Math.sqrt(Math.max(0,burn))
+  jet.scale.set(w,.98*burn*(1+.045*Math.sin(time*1.9)),w)
+  jet.visible=burn>0
+ }
  elbow.scale.setScalar(.986)
 
  hand.scale.setScalar(1.038)
@@ -2704,11 +2750,97 @@ put(S,new T.DirectionalLight(0xffae64,2.83),4,2,-6)
 
 put(S,new T.DirectionalLight(0xadceff,.89),-4,-3,4)
 
+// Light caught in the rebate between stacked rear plates. The strip follows
+// the actual curved perimeter and is depth-tested against adjacent armor.
+function seam56(panel,edge,begin,end,start,gain,reverse=false){
+ const p=panel.geometry.attributes.position, pos=[],uv=[],idx=[]
+ const sample=(x,y)=>new V().fromBufferAttribute(p,y*21+x)
+ const horizontal=edge<2
+ for(let i=begin;i<=end;i++){
+  const x=horizontal?i:edge===2?0:20,y=horizontal?(edge?14:0):i
+  const v=sample(x,y),normal=v.clone().normalize()
+  const inside=sample(horizontal?x:x===0?1:19,horizontal?y===0?1:13:y)
+  const across=v.clone().sub(inside).normalize()
+  const f=(i-begin)/(end-begin)
+  for(const k of [-1,1]){
+   const pt=v.clone().addScaledVector(normal,.009).addScaledVector(across,.012+.245*k)
+   pos.push(...pt.toArray())
+   uv.push(reverse?1-f:f,k)
+  }
+  const j=2*(i-begin)
+  if(j)idx.push(j-2,j-1,j,j-1,j+1,j)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.setIndex(idx)
+ const time={value:0}
+ const material=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+  uniforms:{time,intensity:{value:gain}},
+  vertexShader:`varying vec2 st;
+  void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec2 st;
+  uniform float time,intensity;
+  void main(){
+   float t=time-8.0*st.x;
+   float power=smoothstep(0.,6.,t)*(1.-smoothstep(14.,36.,t));
+   float cap=smoothstep(0.,.16,st.x)*(1.-smoothstep(.84,1.,st.x));
+   float h=abs(st.y);
+   float hot=1.-smoothstep(.048,.132+fwidth(st.y)*.36,h);
+   float spill=exp(-3.45*h)*(1.-smoothstep(.7,1.,h));
+   float streak=exp(-.055*(t-7.)*(t-7.));
+   vec3 emission=vec3(.04,.42,1.)*spill+vec3(.48,.84,1.)*hot;
+   gl_FragColor=vec4(emission,cap*power*intensity*(.79+.21*sin(st.x*11.))*(.8+.42*streak));
+  }`
+ })
+ material.forceSinglePass=true
+ const strip=put(panel,new T.Mesh(geometry,material))
+ strip.name='Recessed seam light'
+ strip.visible=false
+ gate.push(()=>{
+  time.value=current-start
+  strip.visible=time.value>0&&time.value<44
+ })
+}
+
+// Light from the seven gaps of the original painted intake. Use its own UV
+// measurements so the slats, bolts and nozzles continue to occlude the light.
+function vent56(panel,duct){
+ if(!duct)return
+ const time={value:0}
+ const mat=new T.ShaderMaterial({
+   uniforms:{time,duct:{value:duct}},side:T.DoubleSide,depthWrite:false,
+   transparent:true,blending:T.AdditiveBlending,
+   vertexShader:`varying vec2 st;
+   void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(position)*.005,1.);}`,
+   fragmentShader:`varying vec2 st;
+   uniform float time;
+   uniform vec4 duct;
+   void main(){
+    vec2 q=(vec2(1.-st.x,st.y)*1024.-duct.xy)/duct.zw;
+    vec2 center=abs(q-.5);
+    float h=abs(fract(q.x*7.)-.805);
+    float slit=(1.-smoothstep(.125,.198,h))*(1.-smoothstep(.32,.49,center.y))*step(center.x,.5);
+    float scatter=exp(-dot(center*vec2(2.,1.6),center*vec2(2.,1.6)));
+    float t=time+6.*(clamp(q.x,0.,1.)-.5);
+    float fire=smoothstep(0.,7.,t)*(1.-smoothstep(15.,38.,t));
+    float flash=exp(-.064*(t-8.)*(t-8.));
+    vec3 color=vec3(.47,.92,1.)*slit+vec3(.03,.29,.76)*scatter;
+    gl_FragColor=vec4(color,fire*(.78+.55*flash));
+   }`
+ })
+ mat.forceSinglePass=true
+ const vent=put(panel,new T.Mesh(panel.geometry,mat))
+ vent.name='Light behind upper louvers'
+ vent.visible=false
+ gate.push(()=>{time.value=current-898;vent.visible=current>894&&current<942})
+}
 const gate=[],sliders15=[]
 
 const panels=[]
 
-function coating(kind,seed=0){
+function coating(kind,seed=0){ let duct56
 
  let c=document.createElement('canvas');c.width=c.height=1024
 
@@ -2866,7 +2998,7 @@ if(seed){
 
  function stud(x,y,r=7){circle(x,y,r+1,deep);circle(x,y,r-2,mid);line(x-r*.55,y-2,x+r*.55,y-2,2,rim)}
 
- function duct(x,y,w,h,n){
+ function duct(x,y,w,h,n){ if(kind==="collar"&&n===7)duct56=new T.Vector4(x,y,w,h)
 
  hatch(x-10,y-10,w+20,h+20,10,mid)
 
@@ -3012,7 +3144,7 @@ if(seed){
 
 }
 
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=4
+ let t=new T.CanvasTexture(c);t.userData.duct56=duct56;t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=4
 
  return new T.MeshStandardMaterial({map:t,side:T.DoubleSide,roughness:.41,metalness:.38})
 
@@ -3088,7 +3220,7 @@ for(let [si,r] of rigs.entries()){
  }
 
  }
- let link19=kind==='shoulder'?telescope(side,'Humeral support',32,.245,.135,N,B):null
+ let link19=kind==='shoulder'?telescope(side,'Humeral support',32,.245,.086,N,B):null
 
  let knuckle19,socket20,hub20
 
@@ -3116,18 +3248,11 @@ for(let [si,r] of rigs.entries()){
 
  
 
- socket20=group(side,'Shoulder ball race')
-
- socket20.scale.setScalar(.69);obj(socket20,new T.SphereGeometry(.212,20,12),D,0,0,0,0)
-
- rod(socket20,N,[0,-.238,0],[0,-.111,0],.303,.274,16)
-
- rod(socket20,0xb55b2b,[0,-.111,0],[0,-.072,0],.271,.268,16)
-
- rod(socket20,G,[0,.135,0],[0,.184,0],.181,.175,16)
-
- rod(socket20,N,[0,.184,0],[0,.293,0],.157,.15,12)
-
+ // The turntable supplies yaw. The ram eye pitches about the transverse pin.
+ socket20=group(side,'Shoulder rod eye')
+ obj(socket20,new T.SphereGeometry(.104,24,16),D,0,0,0,0)
+ rod(socket20,O,[0,.095,0],[0,.133,0],.092,.102,16)
+ rod(socket20,N,[0,.133,0],[0,.19,0],.105,.104,16)
  hub20=group(carriage,'Shield clevis',0,bearing.y,-.676)
 
  rod(hub20,N,[-.346,0,0],[.346,0,0],.132,.132,16)
@@ -3154,6 +3279,10 @@ for(let [si,r] of rigs.entries()){
 
  }
 
+ // Turn the shield fork around its deck normal before the pin pitches.
+ disc(carriage,D,0,bearing.y,-.343,.292,.035,24)
+ disc(carriage,O,0,bearing.y,-.365,.252,.009,24)
+ disc(hub20,N,0,0,.29,.273,.032,24)
  let cradle=group(carriage,'Hinge shoe',0,bearing.y,bearing.z+.069)
 
  plate(cradle,D,0,0,0,.749,.254,.103,.05)
@@ -3168,7 +3297,7 @@ for(let [si,r] of rigs.entries()){
 
  }
 
- let rail=['flank','hip','calf','collar','sole','chest','shin'].includes(kind)?()=>{}:kind==='shoulder'?telescope(side,'Return link',8,.294,.115,N,D):kind=='wrist'?()=>{}:telescope(side,kind+' slide',kind==='sole'?(Math.abs(c)<1?29:23):kind==='collar'?34:20,kind==='sole'?.193:kind==='collar'?.291:.58,kind==='sole'?.107:kind==='collar'?.109:kind==='chest'?.323:.204,N,B)
+ let rail=['flank','hip','calf','collar','sole','chest','shin'].includes(kind)?()=>{}:kind==='shoulder'?telescope(side,'Return link',8,.294,.079,N,D):kind=='wrist'?()=>{}:telescope(side,kind+' slide',kind==='sole'?(Math.abs(c)<1?29:23):kind==='collar'?34:20,kind==='sole'?.193:kind==='collar'?.291:.58,kind==='sole'?.107:kind==='collar'?.109:kind==='chest'?.323:.204,N,B)
 
  const rotationAxis=up.clone().applyQuaternion(from.clone().invert())
 
@@ -3263,6 +3392,23 @@ for(let [si,r] of rigs.entries()){
 
  let m=put(carriage,new T.Mesh(g,mats),0,0,-rad)
 
+ if(i===0){
+  if(kind==='collar'&&count===5){
+   vent56(m,paints[key29].map.userData.duct56)
+   seam56(m,3,1,13,890,.95,true)
+   seam56(m,0,1,19,902,1.13,true)
+  }else if(kind==='back'){
+   seam56(m,3,1,11,910,1.24,true)
+  }else if(kind==='collar'){
+   seam56(m,0,2,18,919,1.26,true)
+  }else if(kind==='hip'){
+   seam56(m,3,1,13,925,1.08)
+   seam56(m,1,2,17,931,1.05,true)
+  }else if(kind==='calf'){
+   seam56(m,0,1,19,937,1.02,true)
+   seam56(m,2,1,11,940,.75)
+  }
+ }
  // Annular return lips seat in the free clearance below each plate.
 
  if(kind!='wrist'){
@@ -4009,6 +4155,8 @@ if(['flank','hip','calf','collar','sole'].includes(kind)){
 
  if(axle31.lengthSq()>1e-8)knuckle19.quaternion.setFromUnitVectors(xAxis,axle31.normalize())
 
+ const localRod54=bend.clone().sub(fork).applyQuaternion(direction.clone().invert())
+ hub20.rotation.z=Math.atan2(-localRod54.x,localRod54.y)
  rail(bend,fork)
 
  }else rail(behind,pivot,rot,direction)
@@ -4441,25 +4589,17 @@ for(let r of rigs){
  let shoe31=group(fixed31,'Rotating shoe');shoe31.scale.setScalar(.675)
 
  r.shoe31=shoe31
-
- for(let t of [-1,1]){
-
- plate(shoe31,D,.223,0,.128*t,.527,.204,.081,.053)
-
- plate(shoe31,O,.22,0,.174*t,.287,.088,.018,.023)
-
+ disc(shoe31,N,0,0,.031,.181,.157,24)
+ disc(shoe31,G,0,0,.129,.101,.039,12)
+ disc(shoe31,D,0,0,.161,.067,.025,8)
+ for(let k of [-1,1]){
+  plate(shoe31,D,.225,k*.192,0,.54,.071,.219,.031)
+  plate(shoe31,O,.234,k*.193,.114,.24,.052,.015,.008)
+  rod(shoe31,N,[.45,k*.156,0],[.45,k*.239,0],.124,.124,20)
+  rod(shoe31,G,[.45,k*.239,0],[.45,k*.258,0],.072,.072,8)
  }
-
- for(let x of [0,.45]){
-
- disc(shoe31,N,x,0,0,.132,.366,24)
-
- disc(shoe31,G,x,0,.202,.082,.04,12)
-
- disc(shoe31,B,x,0,.23,.046,.018,6)
-
- }
-
+ rod(shoe31,B,[.45,-.239,0],[.45,.239,0],.048,.048,16)
+ rod(shoe31,N,[0,-.226,0],[0,.226,0],.094,.094,16)
  r.tip31=group(shoe31,'Rod pin',.45,0,0)
 
  let pieces=r.arm.children.slice(0,7)
@@ -4578,6 +4718,7 @@ for(let r of rigs){
  for(let k of [-1,1]){
 
  let boss=group(cap,'Shoulder trunnion',0,0,k*.808)
+ boss.scale.set(.74,.74,1)
 
  boss.rotation.y=k<0?pi:0
 
@@ -4906,30 +5047,66 @@ for(let si=0;si<2;si++){
 
  // A pair of rigid knuckles share an elbow journal. Both lengths are invariant.
 
+ // End casting bridges the cylinder bank to the fixed journal.
+ plate(part,D,.47375,0,0,.0025,1.514,1.14,.001)
+ for(const y of [-.54,.54]){
+  rod(part,N,[.475,y,.08],[.508,y,.08],.153,.153,16)
+  rod(part,B,[.508,y,.08],[.523,y,.08],.115,.115,12)
+  rod(part,G,[.523,y,.08],[.537,y,.08],.06,.06,6)
+ }
  plate(part,N,.604,0,0,.258,.734,.573,.056)
 
  plate(part,A,.749,0,0,.029,.631,.492,.013)
 
- rod(part,D,[.759,0,0],[1.225,0,0],.151,.111,16,0)
- rod(part,O,[.798,0,0],[.884,0,0],.156,.15,16,0)
- // Captured azimuth carriage on the shoulder cap.
- let guide47=group(r.swing,'Shoulder race',0,.355,0)
- for(let [height,rad,c] of [[-.114,.908,D],[-.083,.917,G],[.082,.875,G],[.11,.866,D]]){
- rod(guide47,c,[0,height-.014,0],[0,height+.014,0],rad,rad,48)
+ // Fixed journal and coaxial roll bearing. The cross pin is carried by its rotating fork.
+ rod(part,D,[.764,0,0],[.897,0,0],.202,.202,24,0)
+ rod(part,O,[.79,0,0],[.832,0,0],.212,.212,24,0)
+ const roll54=group(pad,'Gearbox roll fork')
+ rod(roll54,N,[-.20,0,0],[-.156,0,0],.116,.116,24,0)
+ rod(roll54,G,[-.193,0,0],[-.18,0,0],.119,.119,24,0)
+ for(let sign of [-1,1]){
+  plate(roll54,D,-.081,0,sign*.094,.205,.142,.061,.026)
+  disc(roll54,B,0,0,sign*.094,.095,.064,20)
  }
- rod(guide47,N,[0,-.069,0],[0,.069,0],.902,.863,48)
- let slide47=group(guide47,'Race carriage')
- // Flanged ball carrier and opposing thrust shoes
- plate(slide47,D,.949,0,0,.137,.228,.382,.056)
- plate(slide47,B,1.046,0,0,.057,.207,.331,.042)
+ // A fixed annular T rail and concentric C shoe share the gimbal axis.
+ // The shoe wraps both flanges, leaving clearance at the web and tread.
+ const guide47=group(r.swing,'Shoulder race',0,.355,0)
+ const slide47=group(guide47,'Race carriage')
+ function section57(parent,c,profile,sweep=pi){
+  const points=profile.concat([profile[0]]).map(([r,y])=>new T.Vector2(r,y))
+  const mesh=new T.LatheGeometry(points,sweep===pi?96:10,pi/2-sweep,2*sweep)
+  if(sweep!==pi){
+   const indices=mesh.index.array,faces=Array.from(indices),last=10*points.length
+   for(const [a,b,d] of T.ShapeUtils.triangulateShape(points.slice(0,-1),[])){
+    faces.push(a,b,d,last+d,last+b,last+a)
+   }
+   mesh.setIndex(faces)
+  }
+  const flat=mesh.toNonIndexed()
+  flat.computeVertexNormals()
+  obj(parent,flat,c,0,0,0,sweep===pi?0:27)
+ }
+ section57(guide47,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])
+ section57(guide47,D,[[.799,-.024],[.847,-.024],[.847,.024],[.799,.024]])
+ section57(guide47,B,[[.847,-.055],[.884,-.055],[.896,-.043],[.896,.043],[.884,.055],[.847,.055]])
+ section57(guide47,K,[[.896,-.024],[.899,-.024],[.899,.024],[.896,.024]])
+ section57(guide47,G,[[.899,-.011],[.902,-.011],[.902,.011],[.899,.011]])
+ section57(slide47,N,[[.816,-.103],[.952,-.103],[.962,-.093],[.962,.093],[.952,.103],[.816,.103],
+  [.816,.033],[.838,.033],[.838,.064],[.913,.064],[.913,-.064],[.838,-.064],[.838,-.033],[.816,-.033]],.211)
+ for(const k of [-1,1]){
+  section57(slide47,O,[[.856,k*.103],[.928,k*.103],[.928,k*.112],[.856,k*.112]],.168)
+ }
+ plate(slide47,D,.986,0,0,.065,.228,.382,.024)
+ plate(slide47,B,1.046,0,0,.057,.207,.331,.021)
  const peg49=group(slide47,'Race pin')
  rod(peg49,N,[1.074,0,0],[1.159,0,0],.155,.127,16,0)
  rod(peg49,O,[1.159,0,0],[1.178,0,0],.13,.119,16,0)
  rod(peg49,B,[1.178,0,0],[1.218,0,0],.098,.074,16,0)
  put(slide47,new T.Mesh(new T.SphereGeometry(.138,24,18),materials.get(D)),1.335,0,0)
  for(let k of [-1,1]){
-  plate(slide47,N,1.004,0,k*.182,.185,.171,.062,.039)
-  disc(slide47,G,1.006,0,k*.218,.052,.013,8)
+  plate(slide47,N,1.024,0,k*.182,.123,.171,.062,.029)
+  disc(slide47,G,1.024,0,k*.218,.049,.013,8)
+  disc(slide47,N,1.024,0,k*.226,.026,.005,6)
  }
  let clevis=group(pad,'Shoulder clevis'),links14=[]
 
@@ -4972,7 +5149,11 @@ for(let si=0;si<2;si++){
  }
  let d=.281
 
- rod(links14[i],N,[0,0,-d+.071],[0,0,d-.071],.106,.106,16)
+ rod(links14[i],N,[0,0,-.348],[0,0,.348],.061,.061,16)
+ for(let k of [-1,1]){
+  disc(links14[i],D,0,0,k*d,.124,.092,20)
+  disc(links14[i],O,0,0,k*.333,.089,.016,16)
+ }
 
  for(let dir of [-1,1]){
 
@@ -5181,14 +5362,13 @@ for(let si=0;si<2;si++){
   let w=Math.min(1,Math.sqrt(Math.max(0,-accel49.dot(dir))*36))*(1-clampAt(670,676))
   plume.scale.set(w,w*(.91+.09*Math.sin(current*2)),w)
  }
- // The hinge plane is referenced to the cap's azimuth tangent.
- let axis=to.normalize(),lift48=new V(0,1,0).applyQuaternion(r.swing.quaternion)
- let tangent48=new V().crossVectors(normal47,lift48).normalize()
- let sweep48=.7*(1-clampAt(335,346))+-.04*(clampAt(1460,1475)-clampAt(1519,1534))+-.21*(clampAt(344,351)-clampAt(355,364))+.19*(clampAt(331,339)-clampAt(343,352))+.98*(clampAt(380,403)-clampAt(478,500))+.97*clampAt(624,705)-.2*(clampAt(1060,1144)-clampAt(1494,1512))-.78*clampAt(1460,1480)+.48*clampAt(1500,1530)-.06*(clampAt(1470,1482)-clampAt(1492,1504))+.82*clampAt(1500,1518)
- sweep48+=.09*(clampAt(1495,1501)-clampAt(1502,1507))-.065*(clampAt(1519,1528)-clampAt(1535,1545))
- tangent48.negate().applyAxisAngle(axis,pi*sweep48)
- let side=new V().crossVectors(axis,tangent48).normalize()
- let radial=new V().crossVectors(side,axis).normalize()
+ // Resolve roll about the drive shaft, then pitch about the shared cross pin.
+ // The forward elbow solution keeps the first bar away from the housing.
+ const axis=to.normalize()
+ const side=axis.clone().cross(x).normalize()
+ const radial=side.clone().cross(axis).normalize()
+ roll54.position.copy(pivot)
+ roll54.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,side.clone().cross(x),side))
  clevis.position.copy(pivot)
 
  clevis.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(axis,radial,side))
@@ -5494,7 +5674,7 @@ for(let k of [-1,1]){
  box(centerBay,B,k*.434,-.054,-.115,.019,1.858,.014)
  plate(cassette48,D,k*.392,-.071,-.1,.074,.846,.124,.015)
 }
-plate(cassette48,D,0,-.035,-.128,.756,1.008,.296,.067)
+plate(cassette48,D,0,-.035,-.11,.756,1.008,.26,.067)
 plate(cassette48,N,0,-.059,.038,.573,.931,.096,.054)
 let axle11=group(cassette48,'Central cylinder',0,.014,.098)
 
@@ -5643,7 +5823,18 @@ for(let side of [-1,1]){
 
  let deck=group(bank,'Light well rail')
 
+ // The red bulkhead ends at z=.929. Both slides park in front of it.
+ const guides=[]
+ for(const [y,width] of [[2.58,.29],[1.986,.275]]){
+  const x=y>2?.199:.18
+  plate(deck,N,x,y,.946,width,.154,.034,.015)
+  const runner=group(deck,'Captive slide',x,y,.963)
+  box(runner,D,0,0,.5,width*.81,.095,1)
+  box(runner,B,0,.05,.5,width*.54,.008,1)
+  guides.push(runner)
+ }
  let cover=group(deck,'Amber cover')
+ cover.scale.set(1,.81,.52)
 
  plate(cover,O,0,0,0,.389,.353,.256,.031)
 
@@ -5651,39 +5842,21 @@ for(let side of [-1,1]){
 
  for(let i=0;i<4;i++)box(cover,A,.068,.073-.051*i,.153,.157,.019,.016)
 
- let jaw=group(bank,'Slotted moving carrier')
-
- plate(jaw,0xc16324,0,0,0,.28,.681,.36,.028)
-
- for(let i=0;i<6;i++)plate(jaw,0xe3933a,0,.269-i*.109,.208,.29,.091,.166,.018)
-
- let slide=group(bank,'Square return')
-
- plate(slide,O,0,0,0,.336,.34,.613,.036)
-
- plate(slide,G,0,0,.313,.315,.291,.048,.025)
-
- for(let k=0;k<5;k++)box(slide,A,.016,.09-.044*k,.345,.16,.011,.009)
-
- let grille=group(bank,'Outer frame')
-
- plate(grille,D,.773,1.921,0,.338,1.4,.65,.09)
-
- for(let i=0;i<9;i++)plate(grille,N,.834,1.371+.125*i,.338,.322,.079,.139,.029)
-
+ // Fixed hinge jamb, seated against the .929 bulkhead. Keep the breastplate pocket empty.
+ const post=group(bank,'Inner hinge jamb',.501,1.665,.929)
+ plate(post,N,0,0,.041,.063,1.161,.082,.012)
+ for(let j=0;j<9;j++)box(post,j%3===0?G:B,0,.502-j*.125,.09,.045,.067,.016,0)
+ for(const y of [1.087,2.134]){
+  rod(bank,D,[.501,y,.93],[.501,y,1.774],.026,.026,10)
+  rod(bank,B,[.501,y-.014,1.774],[.501,y+.014,1.774],.042,.042,12)
+ }
  cams11.push(n=>{
 
  let reveal=clampAt(1064,1124)-clampAt(1162,1185)
 
- let split=clampAt(1145,1158)-clampAt(1162,1179)
-
- cover.position.set(.199,2.455+.057*split,.622+1.085*reveal)
-
- jaw.position.set(.762+.037*split,1.922,.774+.887*reveal)
-
- slide.position.set(.655+.035*split,1.386-.034*split,.59+.793*reveal+.06*split)
-
- grille.position.z=.944+.568*reveal;grille.position.x=.379
+ cover.position.set(.199,2.58,1.031+.676*reveal)
+ guides[0].scale.z=cover.position.z-.066-.963
+ guides[1].scale.z=core.position.z-.051-.963
 
  })
 
@@ -5874,22 +6047,22 @@ for(let sign of [-1,1]){
 
  let flank=group(brace,'Shoulder socket lining')
 
- plate(flank,N,1.25,2.31,-.759,.302,1.508,1.465,.147)
-
- plate(flank,D,1.27,2.61,.191,.365,.69,.448,.086)
-
- for(let k=0;k<3;k++){
-
- plate(flank,B,1.27,2.435+k*.173,.448,.47,.122,.091,.02)
-
- box(flank,N,1.27,2.435+k*.173,.496,.321,.044,.011)}
-
+ // Keep the neck guide behind the horn sweep. The bearing rises on its front face.
+ plate(flank,N,.56,1.947,-1.415,.242,1.69,.15,.028)
+ box(flank,B,.56,1.96,-1.327,.083,1.59,.026)
+ const shoe=group(brace,'Neck bearing shoe')
+ plate(shoe,D,0,0,-1.239,.205,.325,.148,.022)
+ box(shoe,N,0,0,-1.014,.116,.118,.306)
  cams11.push(n=>{
-
- let t=clampAt(1147,1178)
-
- flank.position.x=-.387*clampAt(652,696);flank.position.y=-.157;flank.position.z=0;jaw.position.set(.446*(1-t)-.36*(1-clampAt(371,415)),-.512*(1-t),-.536*(1-t))
-
+  const t=clampAt(1147,1178)
+  const rise=clampAt(1116,1143)
+  jaw.position.set(.446*(1-t)-.36*(1-clampAt(371,415)),-.512*(1-t)-.68*(1-rise),-.536*(1-t))
+  shoe.position.set(.56,2.78+jaw.position.y,0)
+  // Extend the slide only as the bearing closes around the neck.
+  const tip=jaw.position.z+.292-Math.sqrt(.66**2-(.56-jaw.position.x)**2)
+  const beam=shoe.children[1]
+  beam.scale.z=(tip+1.165)/.306
+  beam.position.z=(tip-1.165)/2
  })
 
 }
@@ -6335,15 +6508,27 @@ function transform(n){for(let fn of knees17)fn(n);for(let fn of pulses17)fn(n);
 
  head.rotation.x=.196*(1-rise15)-.255*(clampAt(1124,1147)-clampAt(1150,1185))-.205*q(2465,2509)
 
- const travel51=head.position.clone().sub(spindle15.position);travel51.y-=.423+.086*clampAt(1148,1165)
- const stroke51=(travel51.length()-.211)/9
- spindle15.quaternion.setFromUnitVectors(new V(0,1,0),travel51.normalize())
- sections51.forEach((m,j)=>m.position.y=stroke51*j)
+ carrier58.position.copy(head.position)
+ shoe58.position.y=-clearance52
+ // Clear the lower seat, lift, then vector aft and counter-thrust into the split seat.
+ const climb58=clampAt(1105,1115)-clampAt(1136,1148)
+ const advance58=clampAt(1131,1139)-clampAt(1142,1151)
+ const brake58=clampAt(1149,1158)-clampAt(1159,1166)
+ const hold58=clampAt(1141,1147)-clampAt(1173,1182)
+ for(const {jet,sx,sz} of jets58){
+  const drive=climb58+.55*(sz<0?advance58:brake58)+.26*hold58
+  const power=Math.min(1,drive)*(.94+.06*Math.cos(n*1.79+sx*sz))
+  jet.quaternion.setFromUnitVectors(new V(0,1,0),new V(.13*sx*climb58,-1,.12*sz*climb58-.63*advance58+.66*brake58).normalize())
+  jet.scale.set(Math.sqrt(power),power,Math.sqrt(power))
+  jet.visible=power>0
+ }
  yaw51.children[0].scale.y=(.054-waist16.position.y)/.054;yaw51.children[0].position.y=1.073+waist16.position.y*.5
 
- core.position.z=.866+.995*clampAt(1106,1125)-1.319*clampAt(1159,1171)
+ const stroke=clampAt(1106,1125)-clampAt(1159,1171)
+ core.position.z=1.016+.845*stroke
+ core.scale.z=.30
 
- core.rotation.x=.376*clampAt(1093,1125)
+ core.rotation.x=0
 
  glow.intensity=.99*(clampAt(1116,1125)-clampAt(1158,1169))
 
