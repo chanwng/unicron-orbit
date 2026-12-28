@@ -28,6 +28,7 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="elevation" data-frame="1255">어깨 · 팔 각도계</option>
 <option value="bearing" data-frame="1255">고관절 · 지지대</option>
 <option value="fork" data-frame="1255">고관절 · 내부 기구</option>
+<option value="retainer" data-frame="1255">어깨 · 잠금쇠와 지지대</option>
 <option value="seat" data-frame="1280">어깨 · 받침 기구만 보기</option>
 <option value="bridge" data-frame="1280">어깨 · 보조관절과 볼 받침</option>
 <option value="keeper" data-frame="924">종아리 · 잠금쇠</option>
@@ -151,7 +152,7 @@ function clip(button,first,last){
      station.value='unfold'
    }
  }else if(button===jets){
-   if(!['pauldron','flight','launch','bridge','seat','elevation','yoke','contacts','receiver'].includes(station.value)){
+   if(!['pauldron','flight','launch','bridge','seat','retainer','elevation','yoke','contacts','receiver'].includes(station.value)){
      setDetail(false)
      station.value='pauldron'
    }
@@ -173,7 +174,7 @@ arms.onclick=()=>{
 play.onclick=()=>clip(play,340,565)
 dock.onclick=()=>clip(dock,800,930)
 jets.onclick=()=>{
- const range={contacts:[564,591],receiver:[798,819],yoke:[774,855],seat:[1175,1200],elevation:[1177,1255],bridge:[1156,1200],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
+ const range={contacts:[564,591],receiver:[798,819],yoke:[774,855],seat:[1175,1215],retainer:[1180,1215],elevation:[1177,1255],bridge:[1156,1215],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
  clip(jets,...(range[station.value]||range.pauldron))
 }
 slider.addEventListener('input',stopClip)

@@ -61,6 +61,7 @@ for(const tag of tags){
     elevation:[3.04,2.72,.86,2.04,-.13,-.07],
     bearing:[1.04,-1.19,.21,2.18,.54,-.14],
     fork:[1.04,-1.19,.02,1.95,.52,-.23],
+    retainer:[1.95,2.65,.659,1.56,-.81,-.5],
     seat:[2.005,2.595,.659,1.45,.07,-.065],
     bridge:[2.01,2.58,.66,1.44,.76,-.096],
     drive:[0,-1.94,.04,4.22,.45,-.86],
@@ -92,7 +93,7 @@ for(const tag of tags){
       const [u,v,w,range,az,alt]=stations[station]
       const anchor=['damper','backplate','keeper','glow'].includes(station)?detailShin:
         ['wrist','drive'].includes(station)?rigs[0].elbow:station==='lid'?rigs[1].elbow:trunk
-      reviewCamera.layers.set(station==='fork' && hasHip?15:station==='seat' && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
+      reviewCamera.layers.set(station==='fork' && hasHip?15:['seat','retainer'].includes(station) && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect
