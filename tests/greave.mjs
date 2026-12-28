@@ -164,15 +164,44 @@ function checkSupports(frame,tag){
     assert(cup && !stay.getObjectByName('Clavicle trunnion'),'Expected open cup'+tag)
     const pivot=head.getObjectByName('Auxiliary rocker')
     assert(cup.parent===pivot && origin(pivot).distanceTo(origin(head))<1e-6,'Unpinned rocker'+tag)
-    assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-.12001 && pivot.rotation.z<=0,'Rocker stop'+tag)
-    if(frame>=1168 && frame<=1472)assert(Math.abs(pivot.rotation.z)<1e-8,'Tilt under load'+tag)
+    const cant=26*Math.PI/180
+    assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-cant-1e-6 && pivot.rotation.z<=0,'Rocker stop'+tag)
+    if(frame>=1193 && frame<=1450)assert(Math.abs(pivot.rotation.z+cant)<1e-8,'Shoulder seat not canted'+tag)
+    const heel=head.getObjectByName('Shoulder heel stop')
+    assert(heel && Math.abs(heel.rotation.z+cant)<1e-8 && heel.parent===head,'Missing fixed stop'+tag)
+    if(frame===261)for(const side of [-1,1]){
+      const across=new three.Vector3(0,0,side).transformDirection(heel.matrixWorld)
+      const ray=new three.Raycaster(at(heel,.05,.02,0),across,0,.069)
+      const cap=ray.intersectObject(heel.children[0],false)[0]
+      const cheek=ray.intersectObjects(head.children,false).find(h=>h.object.isMesh)
+      assert(cheek && cap && cheek.distance>=cap.distance && cheek.distance-cap.distance<.00002,'Loose crosspiece'+tag)
+    }
     const x=head.position.x
-    assert(x>=.224-1e-6 && x-.206<.182 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
+    // Check that the slider stays captured even while tipping out.
+    const overlap=Math.min(.118,x-.048)-Math.max(0,x-.154)
+    assert(x>=.16 && x<=.224001 && overlap>=.04799 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
     if(frame>=1193 && frame<=1450){
       const p=cup.worldToLocal(origin(balls[i]))
       assert(p.length()<1e-6,'Ball off tee'+tag)
-      // Compare actual surfaces along the gravity axis, around the pole
-      // and eight positions in the bowl. The upper hemisphere stays open.
+      // Check actual support under the ball and along the inboard wall,
+      // independently of the rocker angle. Both shoulders are mirrored.
+      for(const tilt of [0,70*Math.PI/180]){
+        const dir=new three.Vector3(-Math.sin(tilt),-Math.cos(tilt),0).transformDirection(stay.matrixWorld)
+        const ray=new three.Raycaster(origin(balls[i]),dir,0,.22)
+        const sphere=ray.intersectObject(balls[i].children[0],false)[0]
+        const support=ray.intersectObject(cup.children[0],false)[0]
+        assert(sphere && support && support.distance>=sphere.distance && support.distance-sphere.distance<.0012,'Missing shoulder support at '+tilt+tag)
+      }
+      // The fixed crosspiece must reach the underside of the cup, on
+      // both sides of the journal and at the centre of the bearing land.
+      const upStop=new three.Vector3(0,1,0).transformDirection(heel.matrixWorld)
+      for(const z of [-.026,0,.026]){
+        const probe=new three.Raycaster(at(heel,.05,.039,z),upStop,0,.002)
+        const bar=probe.intersectObject(heel.children[0],false)[0]
+        const base=probe.intersectObject(cup.children[0],false)[0]
+        assert(bar && base && base.distance>=bar.distance && base.distance-bar.distance<.0002,'Unsupported heel'+tag)
+      }
+      // Nine additional rays follow the tilted seat.
       const down=new three.Vector3(0,-1,0).transformDirection(cup.matrixWorld)
       for(let j=0;j<9;j++){
         const r=j?.106:0,theta=j*Math.PI/4

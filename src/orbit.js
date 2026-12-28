@@ -5708,16 +5708,17 @@ for(let si=0;si<2;si++){
  }
  obj(backing,new T.LatheGeometry(neck,48),D,0,0,0,0).rotation.z=-pi/2
  obj(stud,new T.SphereGeometry(.209,72,52),O,0,0,0,0)
- // A wide sliding shelf carries an open tee. No pin or link restrains
- // the shoulder ball. Lower the shelf before retracting it into the body.
+ // The secondary seat opens towards the arm. Short ways leave room
+ // for the fork to slide inboard as the rocker tips outboard.
+ const cant=26*pi/180, armLength=.288
  const frontZ=.659
  const stay=group(pad,'Clavicle stay',1.7073,2.62,frontZ)
  const head=group(stay,'Clavicle head')
  const rocker=group(head,'Auxiliary rocker')
- const cradle=group(rocker,'Open shoulder cup',0,.288,0)
+ const cradle=group(rocker,'Open shoulder cup',0,armLength,0)
  const rail=group(stay,'Socket guide')
- box(rail,D,.091,-.047,0,.182,.018,.25)
- for(const z of [-.134,.134])box(rail,B,.091,0,z,.182,.078,.018)
+ box(rail,D,.059,-.047,0,.118,.018,.25)
+ for(const z of [-.134,.134])box(rail,B,.059,0,z,.118,.078,.018)
  const cupProfile=[]
  for(let j=0;j<=24;j++){
    const theta=.926*j/24
@@ -5725,20 +5726,20 @@ for(let si=0;si<2;si++){
  }
  cupProfile.push(new T.Vector2(.184,-.126),new T.Vector2(.194,-.139),
    new T.Vector2(.194,-.17),new T.Vector2(.154,-.214),
-   new T.Vector2(.095,-.248),new T.Vector2(0,-.248))
+   new T.Vector2(.063,-.248),new T.Vector2(0,-.248))
  obj(cradle,new T.LatheGeometry(cupProfile,72),B,0,0,0,0)
  const lip=group(cradle,'Cup rim')
  lip.rotation.x=pi/2
  bearingRing(lip,N,.139,.1941,.2,.031,72)
  bearingRing(lip,G,.148,.2001,.202,.009,72)
- // A second, unloaded pivot tips the cup clear. Both fork cheeks
- // and the rocker journal ride on the same through-pin.
- plate(head,N,-.127,0,0,.158,.075,.246,.012)
+ // The fork and rocker share a through-pin.
+ plate(head,N,-.101,0,0,.106,.075,.246,.012)
  function lug(parent,z,depth,ear){
    const path=new T.Shape(), bore=new T.Path()
    if(ear){
-     path.moveTo(-.048,-.037);path.lineTo(0,-.037)
-     path.absarc(0,0,.037,-pi/2,pi/2,false);path.lineTo(-.048,.037)
+     path.moveTo(-.048,-.037);path.lineTo(.068,-.037)
+     path.lineTo(.081,-.024);path.lineTo(.081,.005)
+     path.lineTo(.053,.021);path.lineTo(.016,.037);path.lineTo(-.048,.037)
    }else{
      path.moveTo(-.037,.04);path.lineTo(-.037,0)
      path.absarc(0,0,.037,pi,2*pi,false);path.lineTo(.037,.04)
@@ -5746,6 +5747,11 @@ for(let si=0;si<2;si++){
    path.closePath();bore.absarc(0,0,.0211,0,2*pi,true);path.holes.push(bore)
    obj(parent,new T.ExtrudeGeometry(path,{depth,curveSegments:16,bevelEnabled:false}),ear?D:O,0,0,z-depth/2)
  }
+ // The outboard heel rests on a crosspiece spanning both fixed cheeks.
+ // Its face is perpendicular to the cup axis at the deployed stop.
+ const heel=group(head,'Shoulder heel stop')
+ heel.rotation.z=-cant
+ box(heel,D,.054,.01995,0,.024,.0399,.13598)
  lug(rocker,0,.134,false)
  disc(head,N,0,0,0,.0208,.232,32)
  for(const sign of [-1,1]){
@@ -5754,7 +5760,10 @@ for(let si=0;si<2;si++){
    disc(head,N,0,0,sign*.126,.019,.004,6)
  }
  const resolveStay=()=>{
-   rocker.rotation.z=-.12*(1-clampAt(1158,1168)+clampAt(1472,1482))
+   const parked=1-clampAt(1158,1168)+clampAt(1472,1482)
+   const deploy=clampAt(1177,1193)-clampAt(1450,1466)
+   const angle=cant*deploy
+   rocker.rotation.z=-.12*parked-angle
    stay.position.z=frontZ-1.63*(1-(clampAt(1160,1181)-clampAt(1463,1477)))
    const center=new V(0,.355,0).applyQuaternion(r.swing.quaternion).add(r.socket.position)
    const a=-xAxis.clone().applyQuaternion(r.swing.quaternion).z,b=zAxis.clone().applyQuaternion(r.swing.quaternion).z
@@ -5764,9 +5773,11 @@ for(let si=0;si<2;si++){
    const ball=new V(1.185,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center)
    const lift=clampAt(1100,1120)-clampAt(1476,1487)
    const seat=clampAt(1182,1193)-clampAt(1450,1463)
-   stay.position.y=2.54+lift*(ball.y-.288-.115*(1-seat)-2.54)
-   const extend=clampAt(1177,1182)-clampAt(1462,1466)
-   head.position.x=.224+extend*(ball.x-stay.position.x-.224)
+   // Solve the hinge position from the rotated pivot-to-sphere offset.
+   // The centre of the cup follows the ball through the loaded interval.
+   stay.position.y=2.54+lift*(ball.y-armLength*Math.cos(angle)-.115*(1-seat)-2.54)
+
+   head.position.x=.224+deploy*(ball.x-stay.position.x-.224)-armLength*Math.sin(angle)
  }
  const track=group(guide47,'Shoulder T rail')
  section57(track,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])

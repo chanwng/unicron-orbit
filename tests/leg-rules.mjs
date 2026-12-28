@@ -45,7 +45,7 @@ export const separate = [
   ['Hip edge frame','Pitch race'], ['Hip edge frame','Femoral shell'],
   ['Pitch race','Outer bearing'], ['Dorsal socket','Docking collar'],
   ['Captured saddle','Shoulder T rail'],
-  ['Auxiliary rocker','Clavicle head'], ['Wrist iris','Wrist collar'],
+  ['Shoulder heel stop','Clavicle head'], ['Clavicle head','Socket guide'], ['Auxiliary rocker','Clavicle head'], ['Wrist iris','Wrist collar'],
   ['Arc socket','Wing catch'], ['Arc tube','Wing catch'], ['Pauldron contact','Contact yoke'],
   ['Femoral shell','Knee vent'],
   ['Femoral shell','Shin clevis'],
