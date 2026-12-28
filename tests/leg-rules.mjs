@@ -106,7 +106,7 @@ export const separate = [
 
 // Sweep each of these assemblies against everything outside its own subtree.
 export const sweep = [
-  'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','wrist • guided hinge',
+  'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','Clavicle brace','Brace bell crank','Flank spacer','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Wrist drive','Fist','Calf spring bracket','Instep bracket',
   'Hip cross bearing','Femoral load fork','Femoral swivel housing','Femoral swivel','Hip index ring','Hip pointer',

@@ -4262,6 +4262,72 @@ if(['flank','hip','collar','sole'].includes(kind)){
    shoe.position.z=rad-recess
    bed.position.z=-recess-.0002
    for(const node of [shoe,bed])node.scale.setScalar(factor)
+   // Mill the saddle foot from the two adjacent loft facets. Clip each
+   // triangle in the docking frame so the back follows the crease exactly.
+   const foot=group(base,'Thigh plinth')
+   const skinMesh=bone.getObjectByName('Femoral shell').children[0]
+   const pos=skinMesh.geometry.attributes.position
+   const front=bed.position.z-factor*(far-skin-.016+.067/2)-.0001
+   const vertices=[],indices=[]
+   const bounds=[['x',-1,.186],['x',1,.186],['y',-1,.135],['y',1,.135]]
+   for(let i=0;i<pos.count;i+=3){
+     let poly=[0,1,2].map(k=>{
+       const v=new V().fromBufferAttribute(pos,i+k).multiply(skinMesh.parent.scale).sub(p).multiply(bone.scale)
+       return new V(-v.z,v.y,v.x+.0001)
+     })
+     if(poly.some(v=>v.z<-.9))continue
+     for(const [axis,sign,limit] of bounds){
+       const out=[]
+       for(let j=0;j<poly.length;j++){
+         const a=poly[j],b=poly[(j+1)%poly.length]
+         const u=a[axis]*sign-limit,v=b[axis]*sign-limit
+         if(u<=0)out.push(a)
+         if((u>0)!==(v>0))out.push(a.clone().lerp(b,u/(u-v)))
+       }
+       poly=out
+     }
+     if(poly.length<3)continue
+     const first=vertices.length
+     for(const v of poly)vertices.push(v.toArray(),[v.x,v.y,front])
+     for(let j=2;j<poly.length;j++){
+       const k=first+2*j
+       indices.push(first,k,k-2,first+1,k-1,k+1)
+     }
+     for(let j=0;j<poly.length;j++){
+       const a=first+2*j,b=first+2*((j+1)%poly.length)
+       if(bounds.some(([axis,sign,l])=>[poly[j],poly[(j+1)%poly.length]].every(v=>Math.abs(v[axis]*sign-l)<1e-7)))
+         indices.push(a,b,b+1,a,b+1,a+1)
+     }
+   }
+   obj(foot,geo(vertices,indices),B,0,0,0,28)
+   // Each leaf carries two fixed lands on its inner skin. Their faces
+   // follow the next leaf's curved surface in the folded configuration.
+   for(let j=0;j<4;j++){
+     const outer=sectors[j].m,next=sectors[j+1].m
+     const lands=group(outer,'Flank spacer')
+     for(const row of [4,9]){
+       const pts=[],idx=[]
+       for(let y=row;y<=row+1;y++)for(let x=7;x<=13;x++){
+         const k=y*21+x
+         const a=new V().fromBufferAttribute(outer.geometry.attributes.position,k+315)
+         const b=new V().fromBufferAttribute(next.geometry.attributes.position,k)
+         pts.push([a.x,a.y,a.z-.00015],[b.x,b.y,b.z+.00015])
+         const n=pts.length-2
+         const edge=(i,j)=>idx.push(i,i+1,j,i+1,j+1,j)
+         if(x>7){
+           if(y===row)edge(n-2,n)
+           else{
+             idx.push(n-16,n-14,n,n-16,n,n-2,n-15,n+1,n-13,n-15,n-1,n+1)
+             edge(n,n-2)
+           }
+         }
+         if(y>row && x===7)edge(n,n-14)
+         if(y>row && x===13)edge(n-14,n)
+       }
+       obj(lands,geo(pts,idx),N,0,0,0,28)
+     }
+   }
+
  }
  let seatPins51=null
  if(kind==='collar'){
@@ -4578,6 +4644,12 @@ if(['flank','hip','collar','sole'].includes(kind)){
  }
 
  if(kind!=='hip'||m!==sectors[3].m)m.position.set(0,0,-rad)
+ if(kind==='flank'){
+   // Keep the lands clear during rotation, then seat along the common normal.
+   const settle=clampAt(472,480)
+   const lift=(R-sectors[4].R)*(.46*(clampAt(340,367)-settle)+.105*(settle-clampAt(485,504)))
+   m.position.add(new V(0,0,lift).applyQuaternion(m.quaternion))
+ }
  if(intro39>0){
  m.quaternion.slerp(new Q().setFromAxisAngle(rotationAxis,angle),intro39)
  // Lift the three pauldron panels radially before the wrist and iris pass.
@@ -4599,7 +4671,12 @@ if(['flank','hip','collar','sole'].includes(kind)){
    for(const {m} of sectors)m.position.z-=fan*lift
   }
   pivot.x+=(pole?.116:.055)*open*(1-clampAt(kind==='calf'?483:453,kind==='calf'?529:480))
-  if(pole && count===3)pivot.y+=Math.sign(c)*.71*fan
+  if(pole && count===3){
+   // Leave the three-panel polar cap below the five-panel stack
+   // until their corners have cleared each other on the return.
+   const lower=kind==='sole'?.14*clampAt(397,415)+.86*clampAt(423,464)-clampAt(489,524):0
+   pivot.y+=Math.sign(c)*(.71*fan+lower)
+  }
  }
  if(kind==='back'){
  pivot.add(new V(0,0,1.68*(clampAt(343,390)-clampAt(465,514))).applyQuaternion(direction))
@@ -5537,7 +5614,7 @@ for(let r of rigs){
  // The humerus points down local Y. Ignore twist and measure the
  // three-dimensional angle to torso down, even in a forward reach.
  needle.rotation.z=Math.acos(T.MathUtils.clamp(1-2*(q.x*q.x+q.z*q.z),-1,1))
- pilot.material.emissiveIntensity=current>=1193 && current<=1450?1.65:0
+ pilot.material.emissiveIntensity=current>=1193?1.65:0
 
  for(let c of cap.children)if(c.name==='Shoulder trunnion'&&c.position.z<0)c.children[3].rotation.z=(c.position.z>0?-1:1)*Math.atan2(-2*(q.x*q.y-q.z*q.w),1-2*(q.x*q.x+q.z*q.z))
 
@@ -5938,26 +6015,76 @@ for(let si=0;si<2;si++){
    disc(head,G,0,0,sign*.12,.034,.008,16)
    disc(head,N,0,0,sign*.126,.019,.004,6)
  }
+ // The body trunnion stays fixed. Six nested hollow tubes span the
+ // distance to the moving journal without changing their lengths.
+ const link26=group(pad,'Clavicle brace')
+ const ways26=[]
+ const anchor26=group(link26,'Brace anchor',1.7673,2.69,-.40)
+ box(anchor26,D,-.053,0,0,.014,.108,.132)
+ const lug26=group(rail,'Brace bell crank',.06,0,-.175)
+ disc(rail,D,.06,0,-.148,.031,.00998,16)
+ const end26=group(lug26,'Brace journal',0,0,-.183)
+ rod(lug26,N,[0,-.03,0],[0,.03,0],.022,.022,18)
+ disc(end26,D,0,0,.0826,.021,.089,16)
+ disc(end26,O,0,0,.14395,.022,.0335,16)
+
+ obj(end26,new T.SphereGeometry(.038,20,16),G,0,0,0,0)
+ const base26=group(link26,'Brace trunnion')
+ obj(base26,new T.SphereGeometry(.046,24,16),B,0,0,0,0)
+ const span26=group(link26,'Brace ram')
+ for(let j=0;j<6;j++){
+   const tube=group(span26,'Brace stage')
+   const outer=.044-.004*j
+   bearingRing(tube,j===0?N:j%2?B:O,0,outer-.003,outer,.452,24)
+   if(j===0 || j===5)disc(tube,N,0,0,j?.45:.002,outer-.0031,.004,24)
+   ways26.push(tube)
+ }
+ const aim26=()=>{
+   const load=clampAt(1182,1193)
+   lug26.rotation.y=1.36*clampAt(1492,1519)
+   const target=end26.position.clone().applyQuaternion(lug26.quaternion).add(lug26.position).applyQuaternion(stay.quaternion).add(stay.position)
+   target.lerp(new V(1.7673,2.715,.166),1-load)
+   base26.position.copy(anchor26.position)
+   const line=target.sub(base26.position),reach=line.length()
+   span26.quaternion.setFromUnitVectors(zAxis,line.normalize())
+   span26.position.copy(base26.position).addScaledVector(line,.0461)
+   for(const [i,tube] of ways26.entries())tube.position.z=i*(reach-.0842-.452)/5
+ }
  const resolveStay=()=>{
-   latch.rotation.z=-74*deg*(clampAt(1193,1209)-clampAt(1434,1450))
-   const parked=1-clampAt(1158,1168)+clampAt(1472,1482)
-   const deploy=clampAt(1177,1193)-clampAt(1450,1466)
+   latch.rotation.z=-74*deg*clampAt(1193,1209)
+   const parked=1-clampAt(1158,1168)
+   const deploy=clampAt(1177,1193)
    const angle=cant*deploy
    rocker.rotation.z=-.12*parked-angle
-   stay.position.z=frontZ-1.63*(1-(clampAt(1160,1181)-clampAt(1463,1477)))
+   stay.position.z=frontZ-1.63*(1-clampAt(1160,1181))
+   stay.position.z+=.105*(clampAt(1080,1105)-clampAt(1160,1175))
    const center=new V(0,.355,0).applyQuaternion(r.swing.quaternion).add(r.socket.position)
    const a=-xAxis.clone().applyQuaternion(r.swing.quaternion).z,b=zAxis.clone().applyQuaternion(r.swing.quaternion).z
    const az=Math.asin(T.MathUtils.clamp((frontZ-center.z)/(1.185*Math.hypot(a,b)),-1,1))-Math.atan2(a,b)
    const index=clampAt(1079,1108)-clampAt(1479,1496)
    fore.rotation.y=(-1.5-1.44*clampAt(493,618)-.36*(clampAt(770,907)-clampAt(1079,1108))-3.19*(1-clampAt(350,371)))*(1-index)+(az-pi)*index
+   const carriageAngle=-2.53+.84*clampAt(1483,1497)-.46*clampAt(1497,1530)
+   fore.rotation.y+=(carriageAngle-fore.rotation.y)*clampAt(1481,1483)
    const ball=new V(1.185,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center)
-   const lift=clampAt(1100,1120)-clampAt(1476,1487)
-   const seat=clampAt(1182,1193)-clampAt(1450,1463)
+   const lift=clampAt(1100,1120)
+   const seat=clampAt(1182,1193)
    // Solve the hinge position from the rotated pivot-to-sphere offset.
    // The centre of the cup follows the ball through the loaded interval.
-   stay.position.y=2.54+lift*(ball.y-armLength*Math.cos(angle)-(.115+.027*(clampAt(1168,1176)-clampAt(1179,1182)+clampAt(1462,1465)-clampAt(1467,1472)))*(1-seat)-2.54)
+   stay.position.y=2.54+lift*(ball.y-armLength*Math.cos(angle)-(.115+.027*(clampAt(1168,1176)-clampAt(1179,1182)))*(1-seat)-2.54)
 
+   stay.position.x=1.7073
    head.position.x=.224+deploy*(ball.x-stay.position.x-.224)-armLength*Math.sin(angle)
+   // Follow the picked-up shoe as the shoulder leaves its upright pose.
+   const flight=clampAt(1477,1481)
+   stay.quaternion.identity()
+   if(flight){
+     const carrier=r.swing.quaternion.clone().multiply(fore.quaternion)
+     // Inverse orientation of the carriage at pickup in the body frame.
+     const orient=carrier.multiply(new Q(.14497,-.94163,.05853,-.29813).normalize())
+     stay.quaternion.slerp(orient,flight)
+     head.position.x+=(.165-head.position.x)*flight
+     stay.position.copy(ball).sub(new V(head.position.x+armLength*Math.sin(cant),armLength*Math.cos(cant),0).applyQuaternion(stay.quaternion))
+   }
  }
  const track=group(guide47,'Shoulder T rail')
  section57(track,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])
@@ -6245,6 +6372,7 @@ for(let si=0;si<2;si++){
  phi47+=.24*(clampAt(1493,1502)-clampAt(1506,1514))
  slide47.rotation.y=-phi47
  resolveStay()
+ aim26()
  let normal47=new V(Math.cos(phi47),0,Math.sin(phi47)).applyQuaternion(r.swing.quaternion)
  let mount47=new V(0,.355,0).applyQuaternion(r.swing.quaternion).add(r.socket.position).addScaledVector(normal47,1.335)
  pivot.lerp(mount47.clone().addScaledVector(normal47,1.06+.083*intro39),park48)

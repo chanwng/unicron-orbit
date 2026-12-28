@@ -200,7 +200,42 @@ const cylinders=named('Apron cylinder'), shield=named('Waist shield')[0]
 assert.equal(doors.length,6)
 assert.equal(cylinders.length,2)
 assert.deepEqual([shocks.length,braces.length,magazines.length,catches.length,sectors.length],[4,4,2,6,8])
+const flankFeet=named('Thigh plinth')
+const flankPanels=[1,2,3,4,5].map(j=>named('flank '+j))
+const thighs=named('Femoral shell')
+assert.deepEqual([flankFeet.length,named('Flank spacer').length],[2,8])
+function checkFlankMount(frame,tag){
+  for(const [i,foot] of flankFeet.entries()){
+    const frameBase=foot.parent
+    const saddle=frameBase.getObjectByName('Load saddle').children.find(o=>o.isMesh)
+    const down=new three.Vector3(0,0,-1).transformDirection(frameBase.matrixWorld)
+    for(const x of [-.14,.03,.15])for(const y of [-.105,.102]){
+      const ray=new three.Raycaster(at(frameBase,x,y,-.63),down,0,.19)
+      const [start,end]=ray.intersectObject(foot.children[0],false)
+      const back=ray.intersectObject(saddle,false)[0]
+      const skin=ray.intersectObject(thighs[i].children[0],false)[0]
+      assert(start && end && back && skin && start.distance>=back.distance &&
+        start.distance-back.distance<.0002 && skin.distance>=end.distance &&
+        skin.distance-end.distance<.0002,'Unseated thigh support'+tag)
+    }
+    if(frame<504)continue
+    for(let j=0;j<4;j++){
+      const panel=flankPanels[j][i]
+      const pads=panel.getObjectByName('Flank spacer')
+      const axis=new three.Vector3(0,0,-1).transformDirection(panel.matrixWorld)
+      for(const y of [-.283,.283]){
+        const ray=new three.Raycaster(at(panel,.031,y,4.49),axis,0,.5)
+        const back=ray.intersectObject(panel,false)[1]
+        const [a,b]=ray.intersectObjects(pads.children,false)
+        const face=ray.intersectObject(flankPanels[j+1][i],false)[0]
+        assert(a && b && back && face && a.distance>=back.distance && a.distance-back.distance<.0003 &&
+          face.distance>=b.distance && face.distance-b.distance<.0003,'Loose flank layer '+j+tag)
+      }
+    }
+  }
+}
 function checkSupports(frame,tag){
+  checkFlankMount(frame,tag)
   for(const [i,stay] of stays.entries()){
     const head=stay.getObjectByName('Clavicle head')
     const guides=stay.getObjectsByProperty('name','Socket guide')
@@ -211,15 +246,15 @@ function checkSupports(frame,tag){
     assert(cup.parent===pivot && origin(pivot).distanceTo(origin(head))<1e-6,'Unpinned rocker'+tag)
     const cant=26*Math.PI/180
     assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-cant-1e-6 && pivot.rotation.z<=0,'Rocker stop'+tag)
-    if(frame>=1193 && frame<=1450)assert(Math.abs(pivot.rotation.z+cant)<1e-8,'Shoulder seat not canted'+tag)
+    if(frame>=1193)assert(Math.abs(pivot.rotation.z+cant)<1e-8,'Shoulder seat not canted'+tag)
     const keeper=cup.getObjectByName('Shoulder keeper')
     const bed=cup.getObjectByName('Shoulder bearing bed')
     const angle=-keeper.rotation.z
     const limit=74*Math.PI/180
     assert(keeper.parent===cup && keeper.position.length()===0 && keeper.rotation.x===0 &&
       keeper.rotation.y===0 && angle>=0 && angle<=limit+1e-8,'Off keeper guide'+tag)
-    if(frame<=1193 || frame>=1450)assert(angle===0,'Keeper across entry'+tag)
-    const locked=frame>=1209 && frame<=1434
+    if(frame<=1193)assert(angle===0,'Keeper across entry'+tag)
+    const locked=frame>=1209
     if(locked)assert(Math.abs(angle-limit)<1e-8,'Unlatched shoulder'+tag)
     // Both flanges stay behind the radial lips throughout the stroke.
     for(const sign of [-1,1]){
@@ -229,7 +264,8 @@ function checkSupports(frame,tag){
       const rail=guide.intersectObject(bed,true).find(h=>h.object.isMesh)
       assert(rail && foot && rail.distance>=foot.distance && rail.distance-foot.distance<.0006,'Loose keeper'+tag)
     }
-    if(locked)for(const z of [-.046,0,.046]){
+    // Offset centre rays from shared triangle edges when the socket rotates.
+    if(locked)for(const z of [-.046,.00001,.046]){
       const t=128*Math.PI/180
       const dir=new three.Vector3(-Math.sin(t),-Math.cos(t),0).transformDirection(cup.matrixWorld)
       const ray=new three.Raycaster(at(cup,0,0,z),dir,0,.22)
@@ -250,13 +286,13 @@ function checkSupports(frame,tag){
     // Check that the slider stays captured even while tipping out.
     const overlap=Math.min(.118,x-.048)-Math.max(0,x-.154)
     assert(x>=.16 && x<=.224001 && overlap>=.04799 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
-    if(frame>=1193 && frame<=1450){
+    if(frame>=1193){
       const p=cup.worldToLocal(origin(balls[i]))
       assert(p.length()<1e-6,'Ball off tee'+tag)
       // Check actual support under the ball and along the inboard wall,
       // independently of the rocker angle. Both shoulders are mirrored.
       for(const tilt of [0,70*Math.PI/180]){
-        const dir=new three.Vector3(-Math.sin(tilt),-Math.cos(tilt),0).transformDirection(stay.matrixWorld)
+        const dir=new three.Vector3(-Math.sin(tilt),-Math.cos(tilt),.00003).transformDirection(stay.matrixWorld)
         const ray=new three.Raycaster(origin(balls[i]),dir,0,.22)
         const sphere=ray.intersectObject(balls[i].children[0],false)[0]
         const support=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
@@ -275,13 +311,29 @@ function checkSupports(frame,tag){
       const down=new three.Vector3(0,-1,0).transformDirection(cup.matrixWorld)
       for(let j=0;j<9;j++){
         const r=j?.106:0,theta=j*Math.PI/4
-        const ray=new three.Raycaster(at(cup,r*Math.cos(theta),0,r*Math.sin(theta)),down,0,.22)
+        const ray=new three.Raycaster(at(cup,r*Math.cos(theta)+.00001,0,r*Math.sin(theta)+.00001),down,0,.22)
         const sphere=ray.intersectObject(balls[i].children[0],false)[0]
         const seat=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
         assert(sphere && seat && seat.distance>=sphere.distance && seat.distance-sphere.distance<.0012,'Unsupported ball'+tag)
       }
     }
-    if(frame>=1477)assert(x===.224 && stay.position.z<-.96,'Shelf still extended'+tag)
+    const brace=stay.parent.getObjectByName('Clavicle brace')
+    const ram=brace.getObjectByName('Brace ram')
+    const tubes=ram.getObjectsByProperty('name','Brace stage')
+    const anchor=brace.getObjectByName('Brace anchor')
+    const journal=stay.getObjectByName('Brace journal')
+    assert.equal(tubes.length,6)
+    assert(origin(anchor).distanceTo(at(ram,0,0,-.0461))<1e-6,'Detached anchor'+tag)
+    for(const [j,tube] of tubes.entries()){
+      const z=tube.position.z
+      const step=j?z-tubes[j-1].position.z:0
+      assert(tube.scale.z===1 && tube.position.x===0 && tube.position.y===0 &&
+        (j?step>.004 && step<.429:z===0),'Brace stroke '+step+tag)
+    }
+    if(frame>=1193){
+      const tip=at(ram,0,0,tubes[5].position.z+.452+.0381)
+      assert(tip.distanceTo(origin(journal))<1e-6,'Detached brace journal'+tag)
+    }
   }
   for(const [i,guide] of guides.entries()){
     const spindle=spindles[Math.floor(i/2)]
@@ -605,7 +657,7 @@ function checkHipAndDial(leg,frame,tag){
   assert(Math.abs(pointer.rotation.z-angle)<1e-6 && pointer.rotation.x===0 && pointer.rotation.y===0,'Incorrect elevation'+tag)
   assert.equal(dial.getObjectsByProperty('name','Elevation tick').length,13)
   assert.equal(pointer.getObjectByName('Shoulder seat lamp').material.emissiveIntensity>0,
-    frame>=1193 && frame<=1450,'Seat indicator'+tag)
+    frame>=1193,'Seat indicator'+tag)
   // Trace the load path on actual mesh faces in fork coordinates.
   const station=pitch.getObjectByName('Femoral swivel housing')
   const rotor=leg.leg.getObjectByName('Femoral swivel')
@@ -856,7 +908,7 @@ for(const n of frames){
   groupCache=new Map()
   checkJoints(n)
   checkFlankTravel(n)
-  if(!target && n<=410)checkShell(n)
+  if(!target && n<=530)checkShell(n)
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){
