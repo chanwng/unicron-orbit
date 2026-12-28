@@ -19,8 +19,8 @@ const innerWidth = 1200, innerHeight = 900, location = {search:''}
 const source = readFileSync(new URL('../src/orbit.js',import.meta.url),'utf8')
 const stop = source.indexOf('if(redrawing<0)transform(current)')
 assert(stop > 0, 'Update the headless entry point when the render loop changes')
-const {pose,model,legs} = eval(source.slice(0,stop) +
-  'transform(current)}; ({pose:show,model:root,legs:rigs})')
+const {pose,model,legs,waist} = eval(source.slice(0,stop) +
+  'transform(current)}; ({pose:show,model:root,legs:rigs,waist:waist16})')
 
 function triangles(mesh,matrix=mesh.matrixWorld) {
   const {attributes:{position},index} = mesh.geometry
@@ -42,6 +42,9 @@ function pierces(a,b,t) {
   ray.direction.subVectors(b,a)
   const length = ray.direction.length()
   ray.direction.normalize()
+  // A parallel ray can acquire a tiny nonzero determinant after a world
+  // rotation. Reject such hits before dividing by the determinant.
+  if (Math.abs(ray.direction.dot(t.getNormal(point)))<1e-10) return false
   if (!ray.intersectTriangle(t.a,t.b,t.c,false,point)) return false
   const distance = point.distanceTo(a)
   return distance > 1e-7 && distance < length-1e-7
@@ -94,7 +97,79 @@ for (const leg of legs) {
     nodes.forEach((o,i)=>joints.push({o,base:parents[i]||parents[0],rule}))
   }
 }
+const saddles=named('Wrist tooth saddle')
+assert.equal(saddles.length,8)
+const shoulderFrames=named('Articulated side frame')
+const trackTypes=['Sternum jack','Reactor support','Amber support']
+const rails=trackTypes.flatMap(named)
+const reactor=named('Sternum reactor')[0], sternum=named('Telescoping sternum')[0]
+const belts=named('Side rib'), spines=named('Belt spine')
+assert.equal(shoulderFrames.length,2)
+assert.equal(rails.length,8)
+assert.equal(belts.length,18)
+assert.equal(spines.length,2)
+const origin=o=>o.getWorldPosition(new three.Vector3())
+const at=(o,x,y,z)=>o.localToWorld(new three.Vector3(x,y,z))
+function connections(frame){
+  const tag=' at F'+frame
+  for(const saddle of saddles){
+    const pin=saddle.getObjectByName('Wrist tooth hinge')
+    const tooth=pin.getObjectByName('Planet tooth')
+    assert(origin(tooth).distanceTo(origin(pin))<1e-6 && tooth.rotation.x===0 && tooth.rotation.z===0,'Wrist pivot'+tag)
+    assert(tooth.rotation.y>=-.16901 && tooth.rotation.y<=.45501,'Wrist stop'+tag)
+    if(frame===261){
+      const axis=new three.Vector3(0,0,1).transformDirection(tooth.matrixWorld)
+      assert(Math.abs(axis.x)<.1,'Wrist teeth obscure adjacent tips'+tag)
+    }
+  }
+  for(const [i,base] of shoulderFrames.entries()){
+    const clevis=base.getObjectByName('Shoulder clevis')
+    const links=clevis.children.filter(o=>o.name==='Folding web')
+    const journal=origin(clevis.getObjectByName('Elbow bearing'))
+    for(const web of links)assert(at(web,.98,0,0).distanceTo(journal)<1e-6,'Shoulder journal'+tag)
+    const socket=legs[i].swing.getObjectByName('Race carriage')
+    assert(at(socket,1.335,0,0).distanceTo(origin(links[1]))<1e-6,'Shoulder ball'+tag)
+    assert(origin(links[0]).distanceTo(origin(base.getObjectByName('Gearbox roll fork')))<1e-6,'Shoulder fork'+tag)
+    if(frame>=676)assert(at(base.getObjectByName('Docking collar'),-.078,0,0)
+      .distanceTo(origin(base.getObjectByName('Dorsal port')))<1e-6,'Shoulder dock'+tag)
+  }
+  for(const rail of rails){
+    const jack=rail.name==='Sternum jack', upper=rail.name==='Amber support'
+    const length=jack?.154:.178
+    const target=jack?sternum.position.z-.233:upper?rail.parent.getObjectByName('Amber cover').position.z-.06656:reactor.position.z-.051
+    const sleeves=rail.children
+    assert.equal(sleeves.length,jack?8:7)
+    let z=0
+    for(const [i,sleeve] of sleeves.entries()){
+      const step=sleeve.position.z-z
+      assert(sleeve.position.x===0 && sleeve.position.y===0 && step>=0 && step<length && (i||step===0),'Chest sleeve disengaged'+tag)
+      z=sleeve.position.z
+    }
+    const gap=target-(rail.position.z+z+length)
+    assert(gap>=0 && gap<.0004,'Sternum support gap'+tag)
+  }
+  for(const spine of spines){
+    for(const y of [.18,.78]){
+      const normal=new three.Vector3(0,0,-1).transformDirection(spine.matrixWorld)
+      const ray=new three.Raycaster(at(spine,.031,y,.9962),normal,0,.0004)
+      assert(ray.intersectObject(waist,false).length,'Belt spine detached'+tag)
+    }
+  }
+  for(const belt of belts){
+    const leaf=belt.parent
+    assert(leaf.name==='Retracting amber plate' && belt.children.length===2,'Belt mounting'+tag)
+    const runner=leaf.parent.getObjectByName('Belt runner')
+    assert(Math.abs(leaf.rotation.y-2*runner.rotation.y)<1e-6 && runner.rotation.y<=.27001,'Belt off rail'+tag)
+    for(const link of belt.children){
+      const shoe=link.children[0]
+      const dir=new three.Vector3(0,0,-1).transformDirection(link.matrixWorld)
+      const probe=new three.Raycaster(origin(shoe),dir,0,.0006)
+      assert(probe.intersectObject(leaf.children[0],false).length,'Loose belt link'+tag)
+    }
+  }
+}
 function checkJoints(frame){
+  connections(frame)
   for(const joint of joints){
     const {o,base,rule}=joint
     joint.scale ??= o.scale.clone()
@@ -175,6 +250,13 @@ function inspect(leg,frame) {
   const ankle=leg.foot.getObjectByName('Ankle pin')
   assert(ankle.getWorldPosition(new three.Vector3()).distanceTo(
     leg.shin.localToWorld(new three.Vector3(0,-3.26,.81)))<1e-6,'Ankle separated'+tag)
+  const twist=leg.leg.rotation.y*180/Math.PI
+  assert(Math.abs(twist)<=8.0001 && (frame<997||frame>1475||Math.abs(twist-8)<1e-6),'Hip twist'+tag)
+  for(const pad of leg.shin.getObjectsByProperty('name','Ankle brake')){
+    const gap=1.105+pad.position.z-.006-(.9876+.04)
+    const hold=frame>=926&&frame<=1301||frame>=1399&&frame<=1469||frame>=1510
+    assert(gap>0 && gap<.0143 && (!hold || gap<.0003),'Brake clearance'+tag)
+  }
   const guide=leg.slide.getObjectByName('Hip guide')
   const channel=guide.getObjectByName('Telescopic channel')
   assert(Math.abs(leg.lift.position.y-guide.position.y-channel.position.y)<.44,'Shoe left guide'+tag)
@@ -186,78 +268,101 @@ function inspect(leg,frame) {
     const s=Math.sign(wing.position.x),leaf=wing.getObjectByName('Greave leaf')
     assert(wing.position.equals(new three.Vector3(s*.682,-1.68,.631)), 'Wing pin moved'+tag)
     assert(leaf.position.x===0 && leaf.position.y===0 && -leaf.position.z>=.638 && -leaf.position.z<=1.091, 'Rear hinge left guide'+tag)
-    for(const joint of [wing,leaf]) assert(joint.rotation.x===0 && joint.rotation.z===0,'Hinge axis'+tag)
+    assert(wing.rotation.y===0 && leaf.rotation.y===0 && Math.abs(leaf.position.z+1.026)<1e-8,'Calf flattened'+tag)
     const tooth=leaf.localToWorld(new three.Vector3(-s*.691,0,0))
     assert(s*housing.worldToLocal(tooth).x>-.0101, 'Locking tooth overtravel'+tag)
     const edge=leaf.localToWorld(new three.Vector3(-s*.671,0,0))
     const gap=s*housing.worldToLocal(edge).x
-    assert(gap>.009 && (frame<553 || gap<.012),'Rear seam'+tag)
+    assert(gap>.009 && gap<.012,'Rear seam'+tag)
   }
   if (!target) scan(housing,leg.shin,frame,leg.slide.parent.name)
 }
 
-function scan(group,exclude,frame,label,compare=others) {
-  if(compare!==others){
-    const box=new three.Box3().setFromObject(group)
-    if(!compare.some(o=>box.intersectsBox(new three.Box3().setFromObject(o))))return
-  }
-  const own = new Set()
-  exclude.traverse(node=>own.add(node))
-  if (group!==exclude) exclude.getObjectByName("Split toe").traverse(node=>own.delete(node))
-  const panels = [], bounds = new three.Box3()
-  const instanceMatrix = new three.Matrix4()
+// Cache world bounds per pose. Only expand an instance batch or transform
+// triangles when the two individual mesh bounds still overlap.
+let boundsCache,groupCache
+function members(group){
+  if(groupCache.has(group))return groupCache.get(group)
+  const bounds=new three.Box3(), meshes=[]
   group.traverseVisible(mesh=>{
-    if (!mesh.isMesh || mesh.material.blending === three.AdditiveBlending) return
-    if (mesh.isInstancedMesh) {
-      for(let i=0;i<mesh.count;i++){
-        mesh.getMatrixAt(i,instanceMatrix)
-        for(const t of triangles(mesh,instanceMatrix.premultiply(mesh.matrixWorld))) panels.push(t)
-      }
-    } else for(const t of triangles(mesh)) panels.push(t)
+    if(!mesh.isMesh || mesh.material.blending===three.AdditiveBlending)return
+    if(!boundsCache.has(mesh)){
+      const obj=mesh.isInstancedMesh ? mesh : mesh.geometry
+      if(!obj.boundingBox)obj.computeBoundingBox()
+      boundsCache.set(mesh,{mesh,box:obj.boundingBox.clone().applyMatrix4(mesh.matrixWorld),matrix:mesh.matrixWorld})
+    }
+    const item=boundsCache.get(mesh)
+    meshes.push(item)
+    bounds.union(item.box)
   })
-  if (!panels.length) return
-  for(const t of panels) bounds.union(t.bounds)
-  const other = new three.Box3()
-  for (const assembly of compare) assembly.traverseVisible(mesh => {
-    if (!mesh.isMesh || mesh.material.blending === three.AdditiveBlending) return
-    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-    if (own.has(mesh)) return
-    if (mesh.isInstancedMesh) {
-      if (!mesh.boundingBox) mesh.computeBoundingBox()
-      if (!bounds.intersectsBox(other.copy(mesh.boundingBox).applyMatrix4(mesh.matrixWorld))) return
-      const instance = new three.Matrix4()
-      for (let i=0;i<mesh.count;i++) {
-        mesh.getMatrixAt(i,instance)
-        check(mesh,instance.premultiply(mesh.matrixWorld))
-      }
-    } else check(mesh,mesh.matrixWorld)
+  const result={bounds,meshes}
+  groupCache.set(group,result)
+  return result
+}
+function instances(item){
+  const {mesh}=item
+  if(!mesh.isInstancedMesh)return [item]
+  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
+  return item.instances??=Array.from({length:mesh.count},(_,i)=>{
+    const matrix=new three.Matrix4()
+    mesh.getMatrixAt(i,matrix)
+    matrix.premultiply(mesh.matrixWorld)
+    return {mesh,matrix,box:mesh.geometry.boundingBox.clone().applyMatrix4(matrix)}
   })
-  function check(mesh,matrix) {
-    if (!bounds.intersectsBox(other.copy(mesh.geometry.boundingBox).applyMatrix4(matrix))) return
-    for (const a of triangles(mesh,matrix)) {
-      if (!bounds.intersectsBox(a.bounds)) continue
-      for (const b of panels) {
-        if (!a.bounds.intersectsBox(b.bounds)) continue
-        if (crosses(a,b) || crosses(b,a)) {
-          if (count++ < 12) console.error(frame,label,group.name,mesh.parent.name,
-            mesh.parent.parent?.name,point.toArray())
-          return
+}
+function intersects(a,b){
+  if(!a.box.intersectsBox(b.box))return false
+  a.faces??=triangles(a.mesh,a.matrix)
+  b.faces??=triangles(b.mesh,b.matrix)
+  for(const u of a.faces){
+    if(!u.bounds.intersectsBox(b.box))continue
+    for(const v of b.faces){
+      if(u.bounds.intersectsBox(v.bounds) && (crosses(u,v)||crosses(v,u)))return true
+    }
+  }
+  return false
+}
+function scan(group,exclude,frame,label,compare=others){
+  const {bounds,meshes}=members(group)
+  const own=new Set()
+  exclude.traverse(o=>own.add(o))
+  if(group!==exclude)exclude.getObjectByName('Split toe').traverse(o=>own.delete(o))
+  for(const other of compare){
+    const out=members(other)
+    if(!bounds.intersectsBox(out.bounds))continue
+    const candidate=meshes.filter(a=>a.box.intersectsBox(out.bounds))
+    for(const b of out.meshes){
+      if(own.has(b.mesh)||!b.box.intersectsBox(bounds))continue
+      for(const dst of instances(b)){
+        if(!dst.box.intersectsBox(bounds))continue
+        for(const a of candidate){
+          if(!a.box.intersectsBox(dst.box))continue
+          if(instances(a).some(src=>intersects(src,dst))){
+            if(count++<12)console.error(frame,label,group.name,b.mesh.parent.name,
+              b.mesh.parent.parent?.name,point.toArray())
+            break
+          }
         }
       }
     }
   }
 }
 assert.equal(legs.length,2)
-const frames = quick ? [261,317,331,351,365,391,438,461,517,518,550,570,710,888,909,960,1700]
+const frames = quick ? [261,317,331,341,351,365,370,391,438,461,491,517,518,550,570,676,710,762,842,888,909,960,997,1111,1116,1154,1168,1190,1399,1510,1700]
   : Array.from({length:last-first+1},(_,i)=>first+i)
 for(const n of frames){
   pose(n)
   model.updateMatrixWorld(true)
+  boundsCache=new Map()
+  groupCache=new Map()
   checkJoints(n)
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
-  if(!target)for(const pad of feet)scan(pad,pad,n,'Calf support')
+  if(!target){
+    for(const pad of feet)scan(pad,pad,n,'Calf support')
+    for(const saddle of saddles)scan(saddle,saddle,n,'Wrist teeth')
+  }
   for (const group of targets) scan(group,group,n,group.parent.name)
 }
-console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads and '+pairs.length+' assembly pairs','crossings',against || '',count)
+console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads, wrist teeth and '+pairs.length+' assembly pairs','crossings',against || '',count)
 if (count) process.exitCode = 1

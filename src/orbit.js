@@ -295,7 +295,20 @@ const neck15=group(trunk,'Neck well'),doors15=[]
 
 plate(neck15,N,0,2.03,-1.608,3.22,1.866,.092,.12)
 
-plate(neck15,A,0,1.99,.863,3.18,1.411,.132,.076)
+// Through-bores in the red front wall leave the four cylinders seated
+// directly on the dark structural bulkhead behind it.
+const chestWall=new T.Shape()
+const hw=1.59,hh=.7055
+chestWall.moveTo(-hw+.076,-hh)
+for(const [x,y] of [[hw-.076,-hh],[hw,-hh+.076],[hw,hh-.076],[hw-.076,hh],[-hw+.076,hh],[-hw,hh-.076],[-hw,-hh+.076]])chestWall.lineTo(x,y)
+chestWall.closePath()
+for(const s of [-1,1])for(const [x,y] of [[.18,2.012],[.185,2.495]]){
+ const hole=new T.Path()
+ hole.absarc(x*s,y-1.99,.079,0,2*pi,true)
+ chestWall.holes.push(hole)
+}
+obj(neck15,new T.ExtrudeGeometry(chestWall,{depth:.132,curveSegments:16,bevelEnabled:false}),A,0,1.99,.797,24).name='Sternum wall'
+
 
 // Stationary yaw bearing below the flight deck. The mast never enters the waist.
 const yaw51=group(trunk,'Waist pivot',0,0,.025)
@@ -566,7 +579,7 @@ for(let s of [-1,1]){
 
  for(let v=0;v<=nv;v++)for(let u=0;u<=nu;u++){
 
- let t=u/nu,q=v/nv,a=.044+.882*t,cy=2*q-1
+ let t=u/nu,q=v/nv,a=.044+.526*t,cy=2*q-1
 
  let radius=r+.084*Math.sqrt(Math.max(0,1-cy*cy))-.087*t*t
 
@@ -594,7 +607,7 @@ for(let s of [-1,1]){
 
  for(let i=0;i<=48;i++){
 
- let t=i/48,a=.041+.89*t,rr=r+.108-.087*t*t
+ let t=i/48,a=.041+.534*t,rr=r+.108-.087*t*t
 
  path.push(new V(rr*Math.sin(a),y+side*.221,rr*Math.cos(a)+.108*(1-t*t)))}
 
@@ -604,7 +617,7 @@ for(let s of [-1,1]){
 
  }
 
- for(let k=0;k<5;k++){
+ for(let k=0;k<3;k++){
 
  let leaf=group(tier,'Retracting amber plate')
 
@@ -620,17 +633,38 @@ for(let s of [-1,1]){
 
  box(leaf,A,x,y+.137*h,z,.01,.019,.01,0)}
 
+ // Each belt cassette is keyed to a curved shutter. The shutter and
+ // both guide shoes share one angular coordinate about the ruby tier.
+ const cassette=group(leaf,'Side rib')
+ for(let lane=0;lane<2;lane++){
+   const theta=a+.04445+lane*.0889
+   const link=group(cassette,'Side shutter')
+   link.rotation.y=theta
+   const radius=r+.237
+   plate(link,0x532919,0,-.003,radius+.0082,.157,.229,.016,.008)
+   plate(link,j===1?A:O,0,-.003,radius+.03,.136,.194,.027,.012)
+   box(link,j===1?G:0xf29634,0,.032,radius+.048,.083,.031,.009)
+   box(link,N,0,-.074,radius+.048,.084,.012,.009)
+ }
+ // The two lips engage a captive travelling rail behind the slats.
+ for(const h of [-1,1])arc11(leaf,r+.1948,h*.181,.026,a,a+.1778,N,.015)
  shutters.push({leaf,j,k})
 
  }
 
  for(let z of [-1,1]){
 
- arc11(tier,r+.106,y+z*.221,.053,.043,.967,0xfaaa4b,.144)
+ arc11(tier,r+.106,y+z*.221,.053,.043,.606,0xfaaa4b,.144)
 
- arc11(tier,r+.109,y+z*.242,.009,.046,.967,0x9b4626,.008)}
+ arc11(tier,r+.109,y+z*.242,.009,.046,.606,0x9b4626,.008)}
 
- arc11(tier,r+.151,y,.493,.926,1.029,G,.063)
+ const runner=group(tier,'Belt runner')
+ for(const h of [-1,1]){
+   arc11(tier,r+.161,h*.189,.032,.043,.606,D,.055)
+   arc11(runner,r+.1795,h*.185,.026,.043,.604,B,.018)
+ }
+ shutters.push({leaf:runner,j,runner:true})
+ arc11(tier,r+.151,y,.493,.574,.621,G,.063)
 
  let hub=group(tier,'Lens reflection',0,y,0)
 
@@ -640,7 +674,17 @@ for(let s of [-1,1]){
 
  }
 
- plate(bank,G,.038,.475,1.692,.076,1.213,.151,.031)
+ // Clamped centre post and two returns from the abdominal frame.
+ const post=group(deck,'Belt spine')
+ plate(post,G,.031,.475,1.748,.060,1.213,.222,.018)
+ for(const y of [.18,.78]){
+   plate(post,N,.031,y,1.31665,.060,.11,.6409,.014)
+ }
+ for(const [i,y] of [.077,.491,.89].entries()){
+   const radius=[1.67,1.702,1.685][i]+.035
+   const edge=(radius-.023)*Math.tan(.043)-.0001
+   for(const h of [-1,1])box(post,N,(.061+edge)/2,y+h*.221*(i===2?.77:.827),radius,edge-.061,.03,.046)
+ }
 
  for(let j=0;j<3;j++){
 
@@ -701,9 +745,6 @@ function abdomen10(n){
    let b=c.getObjectByName('Abdominal servo bank')
    b.position.set(1.289,.538+lift50,.011)
   }
-  if(c.name==='Side rib')c.position.y=.132+(c.userData.tier50*.322)+lift50
-  if(c.name==='Side rib')c.position.z=.776-.62*(1-clampAt(343,386))
-  if(c.name==='Side rib')c.position.x=(c.position.x<0?-1:1)*(1.51+c.userData.tier50*.021+.175*(clampAt(332,353)-clampAt(382,412)))
  }
  let wide=clampAt(953,1014),exit=clampAt(1124,1168)
 
@@ -716,7 +757,7 @@ function abdomen10(n){
 
  let open=keyed(n,[[1095,0],[1096,.072],[1098,.188],[1100,.348],[1102,.54],[1104,.78],[1105,.873],[1106,.943],[1108,1],[1137,1],[1669,1]])
 
- for(let {leaf,j,k} of shutters)leaf.rotation.y=.891*clampAt(1095+j*1.5,1108+j*1.5,n)
+ for(let {leaf,j,runner} of shutters)leaf.rotation.y=(runner?.27:.54)*clampAt(1095+j*1.5,1108+j*1.5,n)
 
  lensGlass.uniforms.ignite.value=clampAt(1097,1102)-clampAt(1103,1112)
 
@@ -728,13 +769,13 @@ function abdomen10(n){
 
  for(let {bank,s,block,j} of ribs10){
 
- if(bank){let v=1-wide;bank.position.set(s*.017*v,0,.149);bank.rotation.y=0}
+ if(bank){bank.position.set(0,0,.149);bank.rotation.y=0}
 
  if(block){
 
  let u=clampAt(1145+j*2,1157+j*2)-clampAt(1164+j*2,1180+j)
 
- let door21=clampAt(735+4*j,769+4*j)-clampAt(1167+j*2,1190+j*2)
+ let door21=clampAt(735+4*j,769+4*j)-(j===2?0:clampAt(1167+j*2,1190+j*2))
 
  let angle21=door21*1.56
 
@@ -1108,7 +1149,8 @@ for(let sign of [-1,1]){
 
  let thigh=group(half,'Upper leg',.962,-1.073,-.015);thigh.scale.set(1.052,1.052,1.052);thigh.rotation.z=.223;thigh.rotation.x=-.23
 
- rod(thigh,N,[0,-.165,0],[0,-2.481,0],.356)
+ rod(thigh,N,[0,-.278,0],[0,-.47,0],.269)
+ rod(thigh,N,[0,-.47,0],[0,-2.481,0],.356)
 
  let guard17=group(thigh,'Femoral shell')
 
@@ -1148,7 +1190,7 @@ for(let sign of [-1,1]){
 
  let shin=group(thigh,'Greave',0,-2.409,0);shin.scale.set(.992,.992,.992);shin.rotation.x=.326
 
- // Two rigid side doors carry the two halves of the rear shield.
+ // The side and rear panels are permanently latched to the front spar.
  const casing=group(shin,'Greave housing')
  const front=group(casing,'Greave front')
  plate(front,D,0,-1.665,.86,1.446,2.15,.145,.135)
@@ -1157,10 +1199,8 @@ for(let sign of [-1,1]){
   // Fixed hinge lugs and two tracks transfer load to the front plate.
   for(const h of [-.69,.69])plate(front,D,s*.682,-1.68+h,.714,.108,.142,.169,.018)
   const wing=group(casing,'Greave wing',s*.682,-1.68,.631)
-  // An inner side shell rides rigidly on the outer guide. Keep both
-  // tongues engaged as the rear hinge travels to its seated position.
-  const leaf=group(wing,'Greave leaf',0,0,-.638)
-  const cheek=group(wing,'Calf side shell',-s*.111,0,-.312)
+  const leaf=group(wing,'Greave leaf',0,0,-1.026)
+  const cheek=group(wing,'Calf side shell',-s*.111,0,-.700)
   cheek.rotation.y=-s*pi/2
   plate(cheek,D,0,0,0,.439,1.93,.065,.05)
   plate(cheek,N,-s*.016,0,.039,.388,1.71,.013,.032)
@@ -1224,7 +1264,7 @@ for(let sign of [-1,1]){
 
  plate(shin,B,s*.51,-2.576,.886,.29,.146,.079)
 
- rod(shin,N,[s*.77,-1.12,.779],[s*.81,-2.715,.802],.066)}
+ rod(shin,N,[s*.77,-1.12,.779],[s*.797,-2.421,.802],.066)}
 
  for(let sign of [-1,1]){
 
@@ -1238,15 +1278,44 @@ for(let sign of [-1,1]){
 
  const ankle=group(shin,'Ankle fork')
  const anklePin=group(boot,'Ankle pin',0,0,.81)
- rod(anklePin,N,[-1.094,0,0],[1.094,0,0],.076,.076,20)
+ // Separate journals on the side walls leave the moving toe mechanism clear.
  for(const s of [-1,1]){
-  const lug=group(ankle,'Ankle bearing',s*1.082,-3.26,.81)
+  const hub=group(anklePin,'Foot trunnion',s*.9876,0,0)
+  hub.rotation.y=s*pi/2
+  plate(hub,N,0,-.337,-.005,.298,.562,.01,.004)
+  disc(hub,D,0,0,.014,.19,.028,32)
+  disc(hub,G,0,0,.034,.178,.012,32)
+  disc(hub,N,0,0,.103,.103,.126,32)
+  const lug=group(ankle,'Ankle bearing',s*1.105,-3.26,.81)
   lug.rotation.y=s*pi/2
-  disc(lug,D,0,0,0,.157,.105,20)
-  disc(lug,O,0,0,.072,.109,.039,20)
-  disc(lug,G,0,0,.101,.057,.019,8)
-  rod(ankle,N,[s*.681,-2.444,.83],[s*1.082,-2.734,.81],.082,.082,12)
-  rod(ankle,D,[s*1.082,-2.734,.81],[s*1.082,-3.26,.81],.081,.081,12)
+  const cheek=new T.Shape()
+  cheek.absarc(0,0,.204,pi,2*pi,false)
+  cheek.lineTo(.12,.41);cheek.lineTo(.11,.58)
+  cheek.lineTo(-.11,.58);cheek.lineTo(-.12,.41);cheek.closePath()
+  const hole=new T.Path()
+  hole.absarc(0,0,.1055,0,2*pi,true);cheek.holes.push(hole)
+  for(const y of [-.141,.141]){
+    const socket=new T.Path()
+    socket.absarc(0,y,.022,0,2*pi,true)
+    cheek.holes.push(socket)
+  }
+  obj(lug,new T.ExtrudeGeometry(cheek,{depth:.102,bevelEnabled:false,curveSegments:24}),D,0,0,-.051,24)
+  // Non-rotating pressure ring slides axially onto the foot rotor at rest.
+  const brake=group(lug,'Ankle brake',0,0,-.059)
+  const band=new T.Shape()
+  band.absarc(0,0,.175,0,2*pi,false)
+  const bore=new T.Path()
+  bore.absarc(0,0,.109,0,2*pi,true);band.holes.push(bore)
+  obj(brake,new T.ExtrudeGeometry(band,{depth:.012,bevelEnabled:false,curveSegments:20}),B,0,0,-.006,24)
+  for(const y of [-.141,.141])disc(brake,G,0,y,.031,.02,.05,16)
+  disc(lug,O,0,0,.061,.165,.02,24)
+  disc(lug,B,0,0,.081,.115,.02,24)
+  disc(lug,G,0,0,.098,.068,.014,8)
+  plate(lug,N,0,.34,.064,.172,.25,.026,.026)
+  disc(lug,O,0,.39,.087,.051,.02,12)
+  // Box-section shoulders carry each cheek into the front spar.
+  plate(ankle,D,s*.9395,-2.586,.832,.4328,.188,.205,.035)
+  plate(ankle,B,s*.932,-2.588,.949,.352,.105,.029,.026)
  }
  let housing=group(boot,'Toe housing')
 
@@ -1371,17 +1440,6 @@ for(let s of [-1,1]){
   shoe50.position.z=fly50*.94
   for(let [sleeve,i]of rods50)sleeve.position.z=.274+(.2805+fly50*.94-.274)*i/4
  })
- for(let i=0;i<3;i++){
-
- let shellSide=group(trunk,'Side rib',s*(1.51+i*.021),.087+i*.338,.776)
-
- shellSide.rotation.y=s*1.104;shellSide.scale.set(.74,.942,.795);shellSide.userData.tier50=i
-
- plate(shellSide,i==1?0xbd4e21:O,0,0,0,1.146,.313,.354,.066)
-
- box(shellSide,G,0,.111,.181,1.004,.022,.013)
-
- }
 
 }
 
@@ -1547,50 +1605,6 @@ for(let [i,hip] of trunk.children.filter(m=>m.name=='Hip armor').entries()){
 
  // The torque ring is now on the moving pitch journal.
 }
-for(let [i,rib] of trunk.children.filter(m=>m.name=='Side rib').entries()){
-
- decorate16(rib.children[0],i%3==1?0xc35426:0xde792b,i%2)
-
- let face16=group(rib,'Rolling side cassette',0,-.027,.19)
-
- plate(face16,0x632916,0,0,0,.882,.171,.022,.027)
-
- for(let s of [-1,1])disc(face16,N,s*.493,0,0,.038,.024,8)
-
- let plates=[]
-
- for(let j=0;j<8;j++){
-
- let v=group(face16,'Side shutter')
-
- plate(v,i%3===1?A:O,0,0,0,.091,.131,.028,.016)
-
- box(v,j%3==1?G:0xf29634,0,.028,.018,.057,.028,.008)
-
- plates.push(v)
-
- }
-
- detail16.push(n=>{
-
- let start=1014+7*(i%3),a=clampAt(start,start+26)-clampAt(1146,1185)
-
- for(let [j,p] of plates.entries()){
-
- let d=.052+.102*j+.398*a-.807,angle=Math.max(0,Math.min(pi/2,d/.098))
-
- p.position.set(.402+Math.min(0,d)+.098*Math.sin(angle),0,.037-.098*(1-Math.cos(angle))-Math.max(0,d-.154))
-
- p.rotation.y=angle
-
- }
-
- })
-
-}
-
-
-
 const hipMask16=group(yoke,'Pelvic carriage',0,-.996,.092)
 
 const hipInk=0x172936,hipAlloy=0xb9c9db,hipTrim=0x547184
@@ -2097,36 +2111,39 @@ function telescope(parent,name,count,length,radius,color,tipColor,taper=.49,last
 
 }
 
-const core=group(root,'Recessed rectangular light well',0,1.986,1.46)
-
-plate(core,K,0,0,-.099,.744,.449,.145,.029)
-
-plate(core,0x172c66,0,0,-.019,.561,.304,.031,.014)
-
-let glass11=plate(core,0x154ac9,0,0,.003,.382,.243,.017,.015)
-
-let glow=put(core,new T.PointLight(0x258cff,0,2.44),0,-.072,.222)
-
-for(let s of [-1,1]){
-
- plate(core,D,s*.348,0,.042,.106,.463,.162,.018)
-
- plate(core,N,0,s*.192,.034,.598,.074,.138,.01)
-
- for(let k of [-1,1]){
-
- let shard=face(core,0x91deff,[.041*s,.024*k,.021],[.184*s,.107*k,.021],[.076*s,.111*k,.021])
-
- shard.material=new T.MeshBasicMaterial({color:0x99eaff,side:T.DoubleSide})
-
- }
-
- for(let i=0;i<5;i++)box(core,B,s*.353,-.13+.064*i,.126,.081,.019,.014,0)
-
+const core=group(trunk,'Sternum reactor',0,2.012,1.016)
+plate(core,K,0,0,-.031,.748,.435,.040,.044)
+for(const s of [-1,1]){
+ plate(core,D,s*.299,0,.002,.15,.386,.026,.036)
+ for(let k=-2;k<=2;k++)plate(core,k===0?O:B,s*.302,k*.058,.023,.118,.035,.016,.008)
+ for(let k of [-1,1])disc(core,G,s*.29,k*.165,.019,.012,.008,8)
 }
-
-glass11.material.emissive.setHex(0x003bfa)
-
+function bearingRing(parent,color,z,inner,outer,depth,segments=48){
+ const hoop=new T.Shape(),bore=new T.Path()
+ hoop.absarc(0,0,outer,0,2*pi,false)
+ bore.absarc(0,0,inner,0,2*pi,true);hoop.holes.push(bore)
+ return obj(parent,new T.ExtrudeGeometry(hoop,{depth,curveSegments:segments/2,bevelEnabled:false}),color,0,0,z,24)
+}
+const rotor12=group(core,'Reactor lock ring')
+bearingRing(rotor12,N,-.0109,.115,.21,.022)
+bearingRing(rotor12,O,.0112,.119,.202,.009)
+bearingRing(rotor12,B,.0203,.121,.196,.005)
+const dogs12=[]
+for(let k=0;k<6;k++){
+ const track=group(rotor12,'Radial keyway')
+ track.rotation.z=k*pi/3
+ const dog=group(track,'Reactor key',0,.16,0)
+ dogs12.push(dog)
+ plate(dog,D,0,0,.035,.086,.076,.019,.012)
+ plate(dog,G,0,-.021,.049,.062,.019,.009,.004)
+ disc(dog,N,0,.012,.048,.015,.007,8)
+ for(const side of [-1,1])box(track,N,.048*side,.158,.033,.009,.074,.015)
+}
+disc(core,B,0,0,.0002,.113,.022,32)
+disc(core,0x136ca6,0,0,.0165,.098,.010,24)
+const glass11=disc(core,0x33caff,0,0,.027,.077,.011,8)
+glass11.material=glass11.material.clone()
+const glow=put(core,new T.PointLight(0x258cff,0,2.44),0,0,.222)
 const redEyes11=[-1,1].map(s=>fire(head,s*.263,.112,.834,.837,.382))
 
 for(let m of redEyes11)m.material.color.setHex(0xff2849)
@@ -3275,7 +3292,7 @@ for(let [si,r] of rigs.entries()){
 
  let lower=Math.abs(c)<1
 
- stand.position.set(...(lower?[0,-.736,.54+bearing.y]:[.979,-.042+bearing.y,.451]))
+ stand.position.set(...(lower?[0,-.736,.54+bearing.y]:[.979,-.042+bearing.y,-.05]))
 
  if(!lower)stand.rotation.z=pi/2
 
@@ -3591,52 +3608,41 @@ for(let [si,r] of rigs.entries()){
 
  }
 
- for(let index of [3,9,14,20]){
-
- let vertex=new V().fromBufferAttribute(g.attributes.position,250+index),u=vertex.x,z=vertex.z
-
- let base=group(m,'Planet tooth',u,0,z)
-
- base.rotation.y=u*.3+.394;base.rotation.x=-.16
-
- let len=index==3?.873:.558
-
- let collar=[],idx15=[]
-
- for(let k=0;k<2;k++)for(let j=0;j<24;j++){
-
- let angle=j*pi/12,xx=Math.cos(angle),yy=Math.sin(angle)
-
- let pt=new V(.098*xx,.098*yy,.053).applyEuler(base.rotation)
-
- if(!k){
-
- let px=.119*xx,py=.119*yy
-
- let a=index+(px>0?1:-1),b=10+(py>0?1:-1)
-
- let read=(i,j)=>new V().fromBufferAttribute(g.attributes.position,j*25+i)
-
- let dx=read(a,10).sub(vertex),dy=read(index,b).sub(vertex)
-
- pt.set(px,py,px*dx.z/dx.x+py*dy.z/dy.y-.009)
-
- }
-
- collar.push(pt.toArray())
-
- let next=(j+1)%24
-
- if(k)idx15.push(j,next,next+24,j,next+24,j+24)
-
- }
-
- obj(m,geo(collar,idx15),A,u,0,z,0)
-
- rod(base,G,[0,0,.052],[0,0,.143],.103,.085,12)
-
- rod(base,0xd8822f,[0,0,.143],[0,0,len],.088,.006,10)
-
+ // Four independently pinned teeth per wrist. The seat follows the
+ // tessellated crown of the actual shell along the equator (row 10).
+ for(const [rank,index] of [5,10,15,20].entries()){
+   const vertex=i=>new V().fromBufferAttribute(g.attributes.position,250+i)
+   const {x,z}=vertex(index)
+   const shoe=group(m,'Wrist tooth saddle',x,0,z)
+   const outline=new T.Shape()
+   const l=index-1,h=index+1
+   outline.moveTo(vertex(l).x-x,.059)
+   for(let j=l;j<=h;j++)outline.lineTo(vertex(j).x-x,vertex(j).z-z+.0003)
+   outline.lineTo(vertex(h).x-x,.059);outline.closePath()
+   const seat=obj(shoe,new T.ExtrudeGeometry(outline,{depth:.156,bevelEnabled:false}),D,0,.078,0,24)
+   seat.rotation.x=pi/2
+   plate(shoe,A,0,0,.070,.171,.214,.022,.01)
+   const hinge=group(shoe,'Wrist tooth hinge',0,0,.156)
+   rod(hinge,N,[0,-.109,0],[0,.109,0],.032,.032,16)
+   for(const k of [-1,1]){
+     const ear=group(hinge,'Tooth clevis',0,k*.085,0)
+     ear.rotation.x=-k*pi/2
+     plate(ear,O,0,k*.037,0,.121,.075,.037,.014)
+     disc(ear,B,0,0,0,.059,.038,20)
+     disc(ear,G,0,0,.024,.039,.009,8)
+   }
+   const tooth=group(hinge,'Planet tooth')
+   const hub=group(tooth,'Tooth journal')
+   hub.rotation.x=pi/2
+   bearingRing(hub,0xbb5923,-.065,.033,.064,.13,20)
+   rod(tooth,G,[0,0,.064],[0,0,.135],.079,.072,16)
+   rod(tooth,N,[0,0,.135],[0,0,.151],.072,.067,16)
+   rod(tooth,0xe28128,[0,0,.151],[0,0,.596-rank*.032],.067,.004,12)
+   const parked=-.169+rank*.026
+   gate.push(()=>{
+     const t=clampAt(341+rank*2,364+rank*2,shellFrame52)
+     tooth.rotation.y=parked+(.23+rank*.075-parked)*t
+   })
  }
 
  }
@@ -4299,7 +4305,7 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  pack('collar',0,pi,1.151,1.5702,3,trunk,[1.134,.257,-4.139],nX,Y,238,897,.74)
 
- pack('sole',0,pi,-1.151,-1.5702,3,foot,[1.58,-.042,.451],nZ,Y,208,751,.824)
+ pack('sole',0,pi,-1.151,-1.5702,3,foot,[1.58,-.042,-.05],nZ,Y,208,751,.824)
 
 }
 
@@ -4401,7 +4407,7 @@ for(let panel of panels){
 
  piece(...loc.toArray(),w,h,D1,col,q,type)}
 
- for(let i of [1,19])for(let j of [1,3,7,11,13]){
+ for(let i of (kind==='wrist'?[2,22]:[1,19]))for(let j of (kind==='wrist'?[2,6,9,14,18]:[1,3,7,11,13])){
 
  let radius=panel.tag.endsWith('2')?.018:.031
 
@@ -4761,7 +4767,9 @@ for(let r of rigs){
  disc(rim48,N,.012,0,.09,.056,.012,16)
  disc(rim48,G,.012,0,.102,.037,.012,8)
  plate(runner48,D,.251,0,.008,.189,.229,.116,.023)
- rod(lift,N,[-.364,0,0],[.647,0,0],.309,.309,28).name='Hip axle'
+ const shaft=group(lift,'Hip axle')
+ rod(shaft,N,[-.364,0,0],[.58,0,0],.175,.175,28)
+ rod(shaft,N,[.58,0,0],[.647,0,0],.309,.309,28)
 
  let cheek=group(lift,'Outer bearing',.647,0,0)
 
@@ -4793,7 +4801,25 @@ for(let r of rigs){
 
  disc(pitch,K,0,0,.473,.28,.016,24)
 
- let dial49=group(r.leg,'Femoral dial')
+ // The front dial carries abduction. A hollow bearing under it lets the
+ // entire thigh turn around its own longitudinal axis without yawing the dial.
+ const abduct=group(pitch,'Hip abduction')
+ const spindle=group(abduct,'Femoral swivel housing')
+ spindle.rotation.x=pi/2
+ bearingRing(spindle,D,.384,.289,.337,.023,32)
+ bearingRing(spindle,B,.407,.289,.371,.021,32)
+ const rotor=group(r.leg,'Femoral swivel')
+ rotor.rotation.x=pi/2
+ bearingRing(rotor,O,.4072,.272,.353,.031,32)
+ bearingRing(rotor,N,.4383,.272,.331,.031,32)
+ for(let j=0;j<12;j++){
+   const a=j*pi/6
+   box(rotor,j===0?G:B,.334*Math.sin(a),.334*Math.cos(a),.453,.045,.006,.022).rotation.z=-a
+ }
+ const dialFrame=group(abduct,'Hip face')
+ dialFrame.scale.copy(r.leg.scale)
+ abduct.add(r.leg)
+ let dial49=group(dialFrame,'Femoral dial')
  disc(dial49,A,0,0,.478,.239,.035,24)
 
  disc(dial49,O,0,0,.516,.191,.041,16)
@@ -4802,7 +4828,7 @@ for(let r of rigs){
 
  disc(dial49,D,0,0,.57,.069,.017,6)
 
- const tab50=group(r.leg,'Hip pointer');plate(tab50,D,0,-.318,.48,.192,.278,.039,.036)
+ const tab50=group(dialFrame,'Hip pointer');plate(tab50,D,0,-.318,.48,.192,.278,.039,.036)
 
  box(tab50,G,0,-.31,.505,.084,.148,.011)
 
@@ -4921,28 +4947,26 @@ for(let r of rigs){
   frame48.position.z=slide.position.z-.854
   saddle.position.z=frame48.position.z-ways.position.z
 
- // Outboard hinge first. Hold the two rear leaves apart until the
- // leg clears the pelvis, then close them on the centre seam.
- const wingAngle=1.325*(1-clampAt(347,403))
- const latch=clampAt(488,553)
- for(const wing of r.shin.getObjectByName('Greave housing').children){
-  const s=Math.sign(wing.position.x)
-  if(!s)continue
-  wing.rotation.y=s*wingAngle
-  const leaf=wing.children[0]
-  leaf.position.z=-.638-.388*clampAt(471,550)
-  wing.getObjectByName("Calf side shell").position.z=leaf.position.z+.326
-  leaf.rotation.y=-s*(2*wingAngle+pi/2*(1-latch))
+ // Engage the axial brake only on the three stationary foot plateaus.
+ const hold=clampAt(917,926)-clampAt(1301,1310)+clampAt(1390,1399)-clampAt(1469,1478)+clampAt(1501,1510)
+ for(const lug of r.shin.getObjectByName('Ankle fork').children){
+  if(lug.name==='Ankle bearing')lug.getObjectByName('Ankle brake').position.z=-.0572-.014*hold
  }
  // Constant-length crossbeam and pivot. The vertical shoe follows the
  // hip centre, with a short inner rail for the lower part of its stroke.
- const bedY=-.475+.68*(1-clampAt(310,360,shellFrame52))
+ // The latched calf needs extra clearance under the stowed hip guide.
+ const bedY=-.475+.904*(1-clampAt(310,360,shellFrame52))
  frame48.position.y=fixed48.position.y=bedY
  lift.position.y=r.leg.position.y
  inner48.position.y=Math.min(0,lift.position.y-bedY+.355)
- pitch.rotation.x=r.leg.rotation.x
-
- r.leg.position.set(0,0,0);r.leg.rotation.x=0
+ // Factor the solved orientation before adding axial rotation. The knee
+ // correction can already contain a small twist during compact poses.
+ const hipAngles=new T.Euler().setFromQuaternion(r.leg.quaternion,'XZY')
+ pitch.rotation.x=hipAngles.x
+ abduct.rotation.z=hipAngles.z
+ const toeOut=8*pi/180*(clampAt(932,997)-clampAt(1475,1512))
+ r.leg.position.set(0,0,0)
+ r.leg.rotation.set(0,hipAngles.y+toeOut,0)
 
  socket.position.copy(r.arm.position);r.arm.position.set(0,0,0)
 
@@ -5269,9 +5293,15 @@ for(let si=0;si<2;si++){
 
  let z=k*(j?.159:.281)
 
- plate(link,j?O:D,j?.644:.49,0,z,j?.637:.945,.244,.089,.049)
-
- plate(link,j?G:B,j?.644:.49,0,z+k*.049,j?.474:.67,.154,.009,.028)
+ // Both cheeks have real through-bores on the common journal.
+ const cheek=new T.Shape(),hole=new T.Path()
+ const from=j?.3836:.0175
+ cheek.moveTo(from,-.093);cheek.lineTo(from+.03,-.122)
+ cheek.lineTo(.98,-.122);cheek.absarc(.98,0,.122,-pi/2,pi/2,false)
+ cheek.lineTo(from+.03,.122);cheek.lineTo(from,.093);cheek.closePath()
+ hole.absarc(.98,0,.0795,0,2*pi,true);cheek.holes.push(hole)
+ obj(link,new T.ExtrudeGeometry(cheek,{depth:.089,curveSegments:20,bevelEnabled:false}),j?O:D,0,0,z-.0445,24)
+ plate(link,j?G:B,j?.61:.49,0,z+k*.049,j?.421:.67,.154,.009,.028)
 
  box(link,N,j?.644:.459,.014,z+k*.057,.368,.028,.004)
 
@@ -5286,12 +5316,20 @@ for(let si=0;si<2;si++){
  if(i===1){
    // A ball stud at the shoulder replaces the through-pin.
    const seat=group(links14[i],'Ball cup')
-   rod(seat,N,[.134,0,0],[.216,0,0],.034,.087,20)
+   // A concave bronze seat bears against the spherical stud throughout swing.
+   const profile=[]
+   for(let j=0;j<=10;j++){
+    const theta=.46*j/10
+    profile.push(new T.Vector2(.1386*Math.sin(theta),.1386*Math.cos(theta)))
+   }
+   profile.push(new T.Vector2(.079,.146),new T.Vector2(.088,.216),new T.Vector2(0,.216))
+   obj(seat,new T.LatheGeometry(profile,28),N,0,0,0,24).rotation.z=-pi/2
+
    rod(seat,G,[.216,0,0],[.239,0,0],.105,.113,20)
    rod(seat,D,[.239,0,0],[.312,0,0],.114,.127,20)
-   plate(seat,N,.359,0,0,.099,.258,.229,.035)
+   plate(seat,N,.347,0,0,.073,.258,.228,.035)
    for(let k of [-1,1]){
-    plate(seat,D,.294,0,k*.146,.178,.179,.063,.044)
+    plate(seat,D,.294,0,k*.146,.177,.179,.062,.044)
     disc(seat,O,.278,0,k*.188,.077,.021,16)
     disc(seat,B,.278,0,k*.206,.052,.015,12)
     disc(seat,G,.278,0,k*.219,.031,.011,6)
@@ -5324,13 +5362,15 @@ for(let si=0;si<2;si++){
 
  for(let k of [-1,1]){
 
- disc(journal,N,0,0,k*.311,.162,.016,32)
+ disc(journal,N,0,0,k*.334,.119,.016,32)
 
- disc(journal,O,0,0,k*.331,.132,.022,32)
+ disc(journal,O,0,0,k*.349,.101,.013,32)
 
- disc(journal,G,0,0,k*.357,.078,.027,8)}
+ disc(journal,G,0,0,k*.362,.067,.012,8)}
 
- disc(journal,D,0,0,0,.127,.273,32)
+ disc(journal,D,0,0,0,.076,.652,32)
+ bearingRing(journal,N,-.114,.077,.113,.228,32)
+ for(const k of [-1,1])bearingRing(journal,B,k*.22-.016,.077,.121,.032,32)
 
 
  // A single port on each dorsal cheek. The arm unit stays in one piece.
@@ -5477,7 +5517,7 @@ for(let si=0;si<2;si++){
  local47.lerp(fixed49.clone().sub(r.socket.position).applyQuaternion(r.swing.quaternion.clone().invert()),clampAt(1444,1479))
  let phi47=Math.atan2(local47.z,local47.x)
  let park48=1-clampAt(327,375)
- phi47=(1-park48)*(.35+(phi47-.35)*clampAt(347,357))+(3.24+.085*intro39)*park48
+ phi47=(1-park48)*(.35+(phi47-.35)*clampAt(347,357))+(3.34+.085*intro39)*park48
  
  phi47+=.24*(clampAt(1493,1502)-clampAt(1506,1514))
  slide47.rotation.y=-phi47
@@ -5493,8 +5533,8 @@ for(let si=0;si<2;si++){
  const contact49=new V(-.926-deployed,.062,.044).multiplyScalar(.61).applyQuaternion(drive.quaternion)
  let target49=port49.position.clone().sub(contact49).addScaledVector(x,.747)
  pivot.lerp(target49,seat49)
- pivot.z+=1.0*(1-clampAt(329,346))
- pivot.y+=.033*(1-clampAt(328,348));pivot.x+=.812*(1-clampAt(328,347))+.28*(clampAt(631,650)-clampAt(650,676))
+ pivot.z+=.8*(1-clampAt(329,346))
+ pivot.y+=.34*(1-clampAt(328,348));pivot.x+=.5*(1-clampAt(328,347))+.28*(clampAt(631,650)-clampAt(650,676))
  to.copy(mount47).sub(pivot);len=to.length()
  if(len>1.951){len=1.951;pivot.copy(mount47).addScaledVector(to.clone().normalize(),-len)}
  // Stow the shoulder drive along the free sector of the socket.
@@ -5829,11 +5869,11 @@ let centerBay=group(trunk,'Telescoping sternum',0,2.064,1.967)
 // The amber carriage and light well travel through a permanently open portal.
 const cassette48=group(centerBay,'Sternum elevator')
 for(let k of [-1,1]){
- plate(centerBay,N,k*.437,-.032,-.177,.058,1.992,.112,.014)
- box(centerBay,B,k*.434,-.054,-.115,.019,1.858,.014)
- plate(cassette48,D,k*.392,-.071,-.1,.074,.846,.124,.015)
+ plate(centerBay,N,k*.404,-.032,-.177,.053,1.992,.112,.014)
+ box(centerBay,B,k*.404,-.054,-.115,.019,1.858,.014)
+ plate(cassette48,D,k*.354,-.071,-.1,.046,.846,.124,.015)
 }
-plate(cassette48,D,0,-.035,-.11,.756,1.008,.26,.067)
+plate(cassette48,D,0,-.035,-.11,.662,1.008,.26,.067)
 plate(cassette48,N,0,-.059,.038,.573,.931,.096,.054)
 let axle11=group(cassette48,'Central cylinder',0,.014,.098)
 
@@ -5850,6 +5890,12 @@ for(let j of [0,1,2])box(lid11,N,0,.109+j*.088,.047,.494,.033,.018)
 let cowl11=group(centerBay,'Sliding crest',0,.592,.278)
 
 plate(cowl11,N,0,0,0,.812,.569,.138,.067)
+for(const k of [-1,1]){
+ // A travelling shoe at the lower corner of the crest follows each upright.
+ const bracket=group(cowl11,'Crest runner',k*.404,-.228,0)
+ plate(bracket,B,0,0,-.228,.046,.096,.314,.009)
+ plate(bracket,N,-k*.029,0,-.052,.104,.091,.038,.012)
+}
 
 function crest31(color,pts,z,d){
 
@@ -5893,7 +5939,7 @@ cams11.push(n=>{
 
  lid11.rotation.x=1.87*(clampAt(779,840)-clampAt(861,897))
 
- const release48=clampAt(1026,1062)-clampAt(1180,1213)
+ const release48=clampAt(1026,1062)
  cassette48.scale.y=.59; cassette48.position.y=-.687*release48
  cowl11.position.y=.948-.302*clampAt(888,917)+.485*release48
 
@@ -5982,22 +6028,30 @@ for(let side of [-1,1]){
 
  let deck=group(bank,'Light well rail')
 
- // The red bulkhead ends at z=.929. Both slides park in front of it.
- const guides=[]
- for(const [y,width] of [[2.58,.29],[1.986,.275]]){
-  const x=y>2?.199:.18
-  plate(deck,N,x,y,.946,width,.154,.034,.015)
-  const runner=group(deck,'Captive slide',x,y,.963)
-  box(runner,D,0,0,.5,width*.81,.095,1)
-  box(runner,B,0,.05,.5,width*.54,.008,1)
-  guides.push(runner)
+ // Captive, overlapping sleeves with fixed lengths and annular bores.
+ function strut12(name,x,y,base,length,count,radius){
+  const rail=group(deck,name,x,y,base)
+  const tubes=[]
+  for(let i=0;i<count;i++){
+   const r=radius*(1-i*.083)
+   const tube=group(rail,'Chest sleeve')
+   bearingRing(tube,i%2?B:N,0,r-radius*.064,r,length,16)
+   tubes.push(tube)
+  }
+  return end=>{
+   const travel=end-base-length
+   for(let i=0;i<count;i++)tubes[i].position.z=travel*i/(count-1)
+  }
  }
+ const upper=strut12('Amber support',.185,2.495,.7772,.178,7,.044)
+ const lower=strut12('Reactor support',.18,2.012,.7772,.178,7,.073)
+ const jacks=[1.64,2.42].map(y=>strut12('Sternum jack',.404,y,.9292,.154,8,.025))
  let cover=group(deck,'Amber cover')
  cover.scale.set(1,.81,.52)
 
- plate(cover,O,0,0,0,.389,.353,.256,.031)
+ plate(cover,O,0,0,0,.35,.353,.256,.031)
 
- plate(cover,G,0,0,.132,.341,.299,.041,.012)
+ plate(cover,G,0,0,.132,.327,.299,.041,.012)
 
  for(let i=0;i<4;i++)box(cover,A,.068,.073-.051*i,.153,.157,.019,.016)
 
@@ -6013,9 +6067,10 @@ for(let side of [-1,1]){
 
  let reveal=clampAt(1064,1124)-clampAt(1162,1185)
 
- cover.position.set(.199,2.58,1.031+.676*reveal)
- guides[0].scale.z=cover.position.z-.066-.963
- guides[1].scale.z=core.position.z-.051-.963
+ cover.position.set(.185,2.58,1.031+.676*reveal)
+ upper(cover.position.z-.06675)
+ lower(core.position.z-.0512)
+ for(const drive of jacks)drive(centerBay.position.z-.2332)
 
  })
 
@@ -6215,7 +6270,7 @@ for(let sign of [-1,1]){
  cams11.push(n=>{
   const t=clampAt(1147,1178)
   const rise=clampAt(1116,1143)
-  jaw.position.set(.446*(1-t)-.36*(1-clampAt(371,415)),-.512*(1-t)-.68*(1-rise),-.536*(1-t))
+  jaw.position.set(.446*(1-t)-.36*(1-clampAt(371,415)),-.512*(1-t)-.68*(1-rise),-.536*(1-clampAt(1169,1184)))
   shoe.position.set(.56,2.78+jaw.position.y,0)
   // Extend the slide only as the bearing closes around the neck.
   const tip=jaw.position.z+.292-Math.sqrt(.66**2-(.56-jaw.position.x)**2)
@@ -6683,11 +6738,12 @@ function transform(n){for(let fn of knees17)fn(n);for(let fn of pulses17)fn(n);
  }
  yaw51.children[0].scale.y=(.054-waist16.position.y)/.054;yaw51.children[0].position.y=1.073+waist16.position.y*.5
 
- const stroke=clampAt(1106,1125)-clampAt(1159,1171)
+ const stroke=clampAt(1106,1125)
  core.position.z=1.016+.845*stroke
- core.scale.z=.30
-
- core.rotation.x=0
+ const lock=clampAt(1125,1148)
+ rotor12.rotation.z=pi/3*lock
+ for(const key of dogs12)key.position.y=.166-.026*clampAt(1141,1154)
+ glass11.material.emissive.setRGB(.027,.75,1).multiplyScalar(.06+1.35*lock)
 
  glow.intensity=.99*(clampAt(1116,1125)-clampAt(1158,1169))
 
