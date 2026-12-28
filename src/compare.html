@@ -13,6 +13,9 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <header><b>UNICRON · 버전 비교</b><select aria-label="현재 버전"></select><button id="swap"></button><small>V 키로 전환 · 드래그로 회전 · 휠로 확대</small>
 <nav><select id="station" aria-label="검토 지점">
 <option value="">전체 장면</option>
+<option value="glenoid" data-frame="1255">어깨 · 상완 관절면</option>
+<option value="concave" data-frame="1255">어깨 · 소켓 안쪽</option>
+<option value="rearGuide" data-frame="1255">어깨 · 후면 레일</option>
 <option value="south" data-frame="261">행성 · 아래 중앙 이음새</option>
 <option value="planet" data-frame="261">행성 · 수납</option>
 <option value="intro" data-frame="261">적도 · 팔뚝 장갑</option>
@@ -31,9 +34,9 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="fork" data-frame="1255">고관절 · 내부 기구</option>
 <option value="flankMount" data-frame="1255">허벅지 · 측면 장갑 받침</option>
 <option value="reach" data-frame="1525">어깨 · 비행 중 지지대</option>
-<option value="retainer" data-frame="1255">어깨 · 잠금쇠와 지지대</option>
+<option value="retainer" data-frame="1255">어깨 · 지지면 확대</option>
 <option value="seat" data-frame="1280">어깨 · 받침 기구만 보기</option>
-<option value="bridge" data-frame="1280">어깨 · 보조관절과 볼 받침</option>
+<option value="bridge" data-frame="1280">어깨 · 몸통 연결부</option>
 <option value="keeper" data-frame="924">종아리 · 잠금쇠</option>
 <option value="damper" data-frame="351">종아리 · 완충기</option>
 <option value="backplate" data-frame="351">종아리 · 뒤판</option>
@@ -54,6 +57,10 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="hip" data-frame="997">고관절 · 외회전</option>
 <option value="core" data-frame="1154">가슴 · 코어</option>
 <option value="shoulder" data-frame="1210">어깨 · 지지축</option>
+</select><select id="socket" aria-label="어깨 소켓 설계">
+<option value="mono">A · 일체형 소켓</option>
+<option value="twin">B · 상하 분할형</option>
+<option value="tri" selected>C · 세 갈래 받침</option>
 </select><button id="detail" aria-pressed="false">정강이 확대</button><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="517">등판</button><button data-n="518">무릎</button><button data-n="909">종아리 체결</button><button id="reset">시점 초기화</button></nav></header>
 <main></main>
 <footer><button id="arms">팔 전개</button><button id="play">합체 재생</button><button id="dock">겉판 체결 재생</button><button id="jets">견갑 재생</button><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
@@ -69,6 +76,9 @@ let detail=params.get("view")==="shin"
 let yaw=0,pitch=0,zoom=1,scheduled=false
 const select=document.querySelector('select'),swap=document.querySelector('#swap')
 const frames=new Map()
+const socket=document.querySelector('#socket')
+if(['mono','twin','tri'].includes(params.get('socket')))socket.value=params.get('socket')
+const key=()=>socket.hidden?active:active+'-'+socket.value
 for(const {tag,rev} of versions) select.add(new Option(tag.toUpperCase()+' · '+rev,tag))
 const initial=versions.find(v=>v.tag===params.get('version'))||versions.at(-1)
 let active=initial.tag, previous=versions.filter(v=>v.tag!==active).at(-1).tag
@@ -76,9 +86,12 @@ function activate(tag){
  if(tag!==active){previous=active;active=tag}
  select.value=active
  swap.textContent=previous.toUpperCase()+'로 전환'
- if(!frames.has(active)){
+ socket.hidden=!versions[select.selectedIndex].hasSockets
+ if(!playing)updateClipLabel()
+ const id=key()
+ if(!frames.has(id)){
    const frame=document.createElement('iframe')
-   frame.title=active.toUpperCase()
+   frame.title=active.toUpperCase()+(socket.hidden?'':' · '+socket.selectedOptions[0].textContent)
    frame.tabIndex=-1
    frame.onload=()=>{
      // The player draws its normal camera on resize. Restore the selected
@@ -86,17 +99,18 @@ function activate(tag){
      frame.contentWindow.addEventListener('resize',schedule)
      requestAnimationFrame(schedule)
    }
-   frame.src='versions/'+versions[select.selectedIndex].rev+'/index.html'
-   frames.set(active,frame)
+   frame.src='versions/'+versions[select.selectedIndex].rev+'/index.html'+(socket.hidden?'':'?socket='+socket.value)
+   frames.set(id,frame)
    main.append(frame)
  }
- for(const [id,frame] of frames){
-   frame.classList.toggle('current',id===active)
-   frame.setAttribute('aria-hidden',String(id!==active))
+ for(const [name,frame] of frames){
+   frame.classList.toggle('current',name===id)
+   frame.setAttribute('aria-hidden',String(name!==id))
  }
  schedule()
 }
 select.onchange=()=>activate(select.value)
+socket.onchange=()=>activate(active)
 swap.onclick=()=>activate(previous)
 document.addEventListener('keydown',e=>{
  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.code==='KeyV')activate(previous)
@@ -107,7 +121,7 @@ function schedule(){
  requestAnimationFrame(()=>{
    scheduled=false
    const n=Number(slider.value)
-   const render=frames.get(active).contentWindow.renderComparison
+   const render=frames.get(key()).contentWindow.renderComparison
    const output=document.querySelector('output')
    try{
      output.textContent=render?.(n,yaw,pitch,zoom,detail,station.value)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
@@ -130,12 +144,17 @@ main.onwheel=e=>{e.preventDefault();zoom=Math.max(.16,Math.min(3,zoom*Math.exp(.
 const detailButton=document.querySelector('#detail'),play=document.querySelector('#play')
 const arms=document.querySelector('#arms'),dock=document.querySelector('#dock'),jets=document.querySelector('#jets')
 let raf=0,playing=null
+const isSeatView=()=>['glenoid','seat','retainer','bridge','concave'].includes(station.value)
+function updateClipLabel(){
+ jets.textContent=isSeatView()?'어깨 체결 재생':['reach','rearGuide'].includes(station.value)?'비행 전환 재생':'견갑 재생'
+}
 function stopClip(){
  cancelAnimationFrame(raf);raf=0;playing=null
- arms.textContent=station.value==='breakout'?'측면 판 재생':'팔 전개';play.textContent='합체 재생';dock.textContent='겉판 체결 재생';jets.textContent='견갑 재생'
+ arms.textContent=station.value==='breakout'?'측면 판 재생':'팔 전개';play.textContent='합체 재생';dock.textContent='겉판 체결 재생';updateClipLabel()
 }
 function setDetail(on){
  station.value=""
+ updateClipLabel()
  arms.textContent="팔 전개"
  detail=on
  detailButton.classList.toggle('active',on)
@@ -155,7 +174,7 @@ function clip(button,first,last){
      station.value='unfold'
    }
  }else if(button===jets){
-   if(!['pauldron','flight','launch','bridge','seat','retainer','reach','elevation','yoke','contacts','receiver'].includes(station.value)){
+   if(!['pauldron','flight','launch','bridge','seat','retainer','reach','glenoid','concave','rearGuide','elevation','yoke','contacts','receiver'].includes(station.value)){
      setDetail(false)
      station.value='pauldron'
    }
@@ -179,8 +198,11 @@ arms.onclick=()=>{
 play.onclick=()=>clip(play,340,565)
 dock.onclick=()=>station.value==='flankMount'?clip(dock,669,713):clip(dock,800,930)
 jets.onclick=()=>{
- const range={reach:[1430,1555],contacts:[564,591],receiver:[798,819],yoke:[774,855],seat:[1175,1215],retainer:[1180,1215],elevation:[1177,1255],bridge:[1156,1215],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
- clip(jets,...(range[station.value]||range.pauldron))
+ const range={rearGuide:[1470,1555],reach:[1430,1555],contacts:[564,591],receiver:[798,819],yoke:[774,855],elevation:[1177,1255],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
+ if(isSeatView()){
+   if(socket.hidden)clip(jets,1158,1220)
+   else clip(jets,685,770)
+ }else clip(jets,...(range[station.value]||range.pauldron))
 }
 slider.addEventListener('input',stopClip)
 for(const b of document.querySelectorAll('[data-n],#prev,#next'))b.addEventListener('click',stopClip)
@@ -189,6 +211,7 @@ station.onchange=()=>{
  const value=station.value
  setDetail(false)
  station.value=value
+ updateClipLabel()
  if(value==="breakout")arms.textContent="측면 판 재생"
  if(value)seek(station.selectedOptions[0].dataset.frame)
 }

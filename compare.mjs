@@ -31,10 +31,17 @@ for(const tag of tags){
   for(const name of ['Wrist drive','Wrist bezel','Fist','Cuff shutter leaf']){
     rigs[0].elbow.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(13)))
   }
-  // Orthogonal load directions are easiest to read from in front of
-  // the pin. Keep the full assembly in the existing bridge view.
+  // Retain the previous guides in older versions at the same review stations.
   const seatParts=['Clavicle stay','Clavicle brace','Clavicle carriage','Shoulder T rail','Captured saddle']
-  const hasSeat=S.getObjectByName('Clavicle stay') && S.getObjectByName('Clavicle carriage')
+  const broadSeat=S.getObjectByName('Glenoid support')
+  if(broadSeat){
+    seatParts.push('Glenoid support','Shoulder bowl','Shoulder race','Shoulder clevis','Shoulder gearbox','Brachial shield')
+    // Keep the actual torso mounting surface visible behind the slider.
+    S.getObjectsByProperty('name','Throat frame').forEach(frame=>frame.children[0].traverse(o=>o.layers.enable(14)))
+  }
+  for(const name of ['Glenoid support','Clavicle stay','Clavicle brace'])
+    S.getObjectsByProperty('name',name).slice(1).forEach(group=>group.traverse(o=>o.layers.enable(17)))
+  const hasSeat=broadSeat || S.getObjectByName('Clavicle stay') && S.getObjectByName('Clavicle carriage')
   if(hasSeat)for(const name of seatParts){
     S.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(14)))
   }
@@ -48,7 +55,7 @@ for(const tag of tags){
     for(const rig of rigs)for(const m of rig.leg.children)
       if(m.isMesh && m.geometry.type==='CylinderGeometry')m.layers.enable(15)
   }
-  S.traverse(o=>{if(o.isLight)for(const layer of [12,13,14,15,16])o.layers.enable(layer)})
+  S.traverse(o=>{if(o.isLight)for(const layer of [12,13,14,15,16,17])o.layers.enable(layer)})
   closeCamera.layers.set(12)
   const reviewCamera=C.clone()
   const stations={
@@ -66,6 +73,9 @@ for(const tag of tags){
     elevation:[3.04,2.72,.86,2.04,-.13,-.07],
     bearing:[1.04,-1.19,.21,2.18,.54,-.14],
     fork:[1.04,-1.19,.02,1.95,.52,-.23],
+    glenoid:[2.69,2.72,.08,4.66,-.17,-.39],
+    concave:[2.12,2.74,-.02,1.88,.93,-.19],
+    rearGuide:[2.76,2.87,-.34,4.52,3.57,-.46],
     reach:[-2.77,2.48,.4,5.05,.73,-.2],
     flankMount:[.86,-.915,.096,4.74,2.91,-.055],
     retainer:[1.95,2.65,.659,1.56,-.81,-.5],
@@ -97,10 +107,17 @@ for(const tag of tags){
   window.renderComparison=(n,x,y,z,detail,station)=>{
     delta=x; tilt=y; magnify=z; show(n)
     if(stations[station]){
-      const [u,v,w,range,az,alt]=stations[station]
+      const updated=broadSeat && ({
+        seat:[2.36,2.77,0,2.93,.08,-.11],
+        retainer:[2.28,2.78,0,2.55,-.38,-.36],
+        bridge:[2.41,2.69,.18,4.05,.22,-.91],
+        elevation:[3.43,2.76,.64,2.64,.35,.04],
+        reach:[-3.1,2.8,.03,5.63,.36,-.16]
+      })[station]
+      const [u,v,w,range,az,alt]=updated||stations[station]
       const anchor=station==='flankMount'?rigs[1].leg:['damper','backplate','keeper','glow'].includes(station)?detailShin:
         ['wrist','drive'].includes(station)?rigs[0].elbow:station==='lid'?rigs[1].elbow:trunk
-      reviewCamera.layers.set(station==='flankMount'?16:station==='fork' && hasHip?15:['seat','retainer','reach'].includes(station) && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
+      reviewCamera.layers.set(station==='flankMount'?16:station==='fork' && hasHip?15:station==='concave' && hasSeat?17:['seat','retainer','reach','glenoid','rearGuide'].includes(station) && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect
@@ -131,7 +148,7 @@ for(const tag of tags){
     .replaceAll('orbit.svg','../../orbit.svg')
   await writeFile(dir+'/index.html',html)
   await writeFile(dir+'/orbit.js',three+'\n;\n'+player+'\n;'+bridge)
-  versions.push({tag,rev})
+  versions.push({tag,rev,hasSockets:player.includes("'Glenoid liner'")})
 }
 await writeFile('dist/compare.html',(await readFile('src/compare.html','utf8'))
  .replace('__VERSIONS__',JSON.stringify(versions)))
