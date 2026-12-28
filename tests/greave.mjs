@@ -2,7 +2,7 @@
 // This checks surface crossings, not containment or contact between coplanar faces.
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
-import {sweep,parts,separate} from './leg-rules.mjs'
+import {sweep,parts,separate,openingSweep} from './leg-rules.mjs'
 import * as three from 'three'
 
 const stub = new Proxy(function(){}, {
@@ -80,6 +80,7 @@ assert(!target || target !== against,'Choose two different assemblies')
 assert(Number.isInteger(first) && Number.isInteger(last) && first >= 261 && first <= last && last <= 1700)
 const pairs = target ? [] : separate.map(([a,b])=>[named(a),named(b)])
 const tracked = target ? [] : sweep.flatMap(named)
+const opening = target ? [] : openingSweep.flatMap(named)
 const feet = named('Calf standoff')
 assert.equal(feet.length,4)
 const rearPistons=named('back slide')
@@ -104,6 +105,10 @@ const saddles=named('Wrist tooth saddle')
 const gauntlets=named('wrist 1'), mounts=named('Gauntlet seat')
 assert.deepEqual([gauntlets.length,mounts.length],[2,2])
 const gauntletFrames=[]
+const foldedEdges=['chest 1','shin 1'].flatMap(named)
+const drives=named('Wrist drive')
+assert.equal(drives.length,2)
+assert.equal(named('Patella backlight').length,2)
 const shoulderSkins=[1,2,3].flatMap(j=>named('shoulder '+j))
 assert.equal(shoulderSkins.length,6)
 assert.equal(saddles.length,8)
@@ -139,29 +144,25 @@ function checkSupports(frame,tag){
     const head=stay.getObjectByName('Clavicle head')
     const guides=stay.getObjectsByProperty('name','Socket guide')
     const cup=head.getObjectByName('Open shoulder cup')
-    assert.equal(guides.length,3)
+    assert.equal(guides.length,1)
     assert(cup && !stay.getObjectByName('Clavicle trunnion'),'Expected open cup'+tag)
-    let prev=0
-    for(const {position:p} of guides){
-      assert(p.y===0 && p.z===0 && p.x>=prev && p.x-prev<.176,'Socket guide stroke'+tag)
-      prev=p.x
-    }
-    assert(Math.abs(head.position.x-prev-.2781)<1e-6,'Detached shelf'+tag)
-    if(frame>=1082 && frame<=1456){
+    const x=head.position.x
+    assert(x>=.224-1e-6 && x-.206<.182 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
+    if(frame>=1193 && frame<=1450){
       const p=cup.worldToLocal(origin(balls[i]))
       assert(p.length()<1e-6,'Ball off tee'+tag)
       // Compare actual surfaces along the gravity axis, around the pole
       // and eight positions in the bowl. The upper hemisphere stays open.
       const down=new three.Vector3(0,-1,0).transformDirection(cup.matrixWorld)
       for(let j=0;j<9;j++){
-        const r=j?.052:0,theta=j*Math.PI/4
-        const ray=new three.Raycaster(at(cup,r*Math.cos(theta),0,r*Math.sin(theta)),down,0,.1)
+        const r=j?.106:0,theta=j*Math.PI/4
+        const ray=new three.Raycaster(at(cup,r*Math.cos(theta),0,r*Math.sin(theta)),down,0,.22)
         const sphere=ray.intersectObject(balls[i].children[0],false)[0]
         const seat=ray.intersectObject(cup.children[0],false)[0]
         assert(sphere && seat && seat.distance>=sphere.distance && seat.distance-sphere.distance<.0012,'Unsupported ball'+tag)
       }
     }
-    if(frame>=1476)assert.equal(prev,0,'Shelf still extended'+tag)
+    if(frame>=1477)assert(x===.224 && stay.position.z<-.96,'Shelf still extended'+tag)
   }
   for(const [i,guide] of guides.entries()){
     const spindle=spindles[Math.floor(i/2)]
@@ -291,7 +292,16 @@ function checkSupports(frame,tag){
 function connections(frame){
   const tag=' at F'+frame
   checkSupports(frame,tag)
-  if(frame<=289)for(const plate of shoulderSkins){
+  for(const feed of drives){
+    const motor=feed.getObjectByName('Flexor carriage')
+    const hand=feed.parent.getObjectByName('Fist')
+    const p=at(hand,0,.114,0)
+    const gap=origin(motor).distanceTo(p)
+    assert(gap<.00011 && gap>.00009 && motor.rotation.y===0,'Disconnected wrist drive'+tag)
+    assert(motor.position.y+.192>-2 && motor.position.y<-.52,'Wrist way overrun'+tag)
+    assert.equal(motor.getObjectsByProperty('name','Tendon drive').length,5)
+  }
+  if(frame<=289)for(const plate of [...shoulderSkins,...foldedEdges]){
     const p=plate.geometry.attributes.position
     for(let j=0;j<21*15;j++){
       const v=new three.Vector3().fromBufferAttribute(p,j).applyMatrix4(plate.matrixWorld)
@@ -303,6 +313,16 @@ function connections(frame){
     // A rigid exterior panel must keep all 6 DOFs relative to the forearm.
     const relative=mounts[i].parent.matrixWorld.clone().invert().multiply(skin.matrixWorld)
     if(frame===261)gauntletFrames[i]=relative
+    if([261,401,1280].includes(frame)){
+      const cast=mounts[i].parent.children.filter(o=>o.isMesh)
+      const axis=new three.Vector3(0,0,-1).transformDirection(skin.matrixWorld)
+      for(const x of [5,10,15,20,22])for(const y of [5,10,15]){
+        const p=new three.Vector3().fromBufferAttribute(skin.geometry.attributes.position,525+y*25+x)
+        const ray=new three.Raycaster(skin.localToWorld(p),axis,0,.1)
+        const hit=ray.intersectObjects(cast,false)[0]
+        assert(hit && Math.abs(hit.distance-.068)<.002,'Gauntlet stand-off'+tag)
+      }
+    }
     assert(relative.elements.every((v,j)=>Math.abs(v-gauntletFrames[i].elements[j])<1e-6),'Loose forearm armour'+tag)
     if(frame<=289){
       const p=skin.geometry.attributes.position
@@ -314,6 +334,12 @@ function connections(frame){
         v.y-=.62
         assert(Math.abs(v.length()-4.48)<1e-5,'Equatorial radius'+tag)
         assert(Math.abs(v.x)>.014,'Crossed centre seam'+tag)
+        if(j%25===0)assert(Math.abs(v.x)<.0145,'Open centre seam'+tag)
+        if(j<25 || j>=500){
+          const adjacent=j<25?.187407:.18765
+          const gap=(adjacent-Math.abs(Math.asin(v.y/4.48)))*4.48
+          assert(gap>.013 && gap<.0151,'Gauntlet latitude seam'+tag)
+        }
       }
     }
   }
@@ -596,6 +622,7 @@ for(const n of frames){
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){
+    if(n<=336)for(const unit of opening)scan(unit,unit,n,unit.parent.name)
     for(const unit of tracked)scan(unit,unit,n,unit.parent.name)
     for(const pad of feet)scan(pad,pad,n,'Calf support')
     for(const saddle of saddles)scan(saddle,saddle,n,'Wrist teeth')

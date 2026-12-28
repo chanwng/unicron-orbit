@@ -997,7 +997,21 @@ for(let sign of [-1,1]){
 
  let f=t=>Math.sign(t)*Math.pow(Math.abs(t),p)
 
- return [(w+extra)*f(Math.sin(a)),y,(d+extra)*f(Math.cos(a))]}
+ const x=(w+extra)*f(Math.sin(a)),z=(d+extra)*f(Math.cos(a))
+ // A continuous forged crown follows the inside of the equator.
+ // Blend into the two end rings and the side lobes, keeping the cuff,
+ // hinge, fist and the positive-Z service panels in their original seats.
+ const fade=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
+ const u0=j+t
+ const crown=fade(u0/.85)*fade((6.06-u0)/1.06)*fade((-Math.cos(a)-.4)/.34)
+ if(!crown)return [x,y,z]
+ // Roll the wrist end back over the bezel only above its clear opening.
+ const lip=fade((u0-.44)/.55)*fade((3.26-u0)/2.12)*fade((-Math.cos(a)-.65)/.21)
+ const cy=y-.43*lip
+ const u=(1.83+cy)*1.023*.986,v=x*1.023*.755
+ const seat=(Math.sqrt(4.435**2-u*u-v*v)-3.214-.068)/(1.023*.81)
+ return [x,cy,z-crown*(seat+z)]
+ }
 
  for(let k=0;k<8;k++)for(let [lo,hi,col] of [[0,1,A],[1,3,O],[3,6,O],[6,7,A],[7,9,G]]){
 
@@ -1338,10 +1352,24 @@ for(let sign of [-1,1]){
 
  loft(kneecap,N,[[-.384,.692,.268],[.257,.734,.301],[.374,.537,.186]],10,.49)
 
- plate(kneecap,K,0,.267,.29,.852,.213,.084,.077)
-
-
- for(let j=0;j<6;j++)box(kneecap,D,-.301+.12*j,.268,.34,.027,.148,.027)
+ // Recessed amber light on the back of the vent. The ribs stay opaque.
+ const grille=plate(kneecap,K,0,.267,.29,.852,.213,.084,.077)
+ grille.name='Patella backlight'
+ const pixels=new Uint8Array(128*32*4)
+ for(let j=0;j<32;j++)for(let i=0;i<128;i++){
+   const x=(i+.5)/128-.5,y=(j+.5)/32-.5
+   const glow=Math.exp(-((x/.387)**8)-((y/.256)**2))*(.63+.37*Math.cos(2*pi*x*.852/.12))
+   pixels.set([255*glow,255*glow,255*glow,255],4*(j*128+i))
+ }
+ const map=new T.DataTexture(pixels,128,32)
+ map.magFilter=map.minFilter=T.LinearFilter
+ map.needsUpdate=true
+ const uv=grille.geometry.attributes.uv,pts=grille.geometry.attributes.position
+ for(let i=0;i<uv.count;i++)uv.setXY(i,.5+pts.getX(i)/.852,.5+pts.getY(i)/.213)
+ grille.material=grille.material.clone()
+ grille.material.emissive.setHex(0xd26520)
+ grille.material.emissiveMap=map
+ for(let j=0;j<6;j++)box(kneecap,D,-.3+.12*j,.268,.34275,.027,.148,.0215)
 
  face(shin,0x4d6074,[-.672,-.595,.934],[.672,-.595,.934],[.32,-1.236,.932],[0,-1.441,.979],[-.32,-1.236,.932])
 
@@ -2600,7 +2628,34 @@ for(let [si,name] of ['Right','Left'].entries()){
  rod(hand,G,[0,.102,0],[0,.083,0],.528,.528,32)
  rod(hand,N,[0,.083,0],[0,.006,0],.481,.481,40)
 
-let fingers=[0,1,2,3].map(j=>get('Digit '+j))
+ // Two fixed ways in the orange casting support the wrist motor carrier.
+ // The carrier travels with the wrist, but does not turn with the hand.
+ const feed=group(elbow,'Wrist drive')
+ const motor=group(feed,'Flexor carriage')
+ const drum=group(motor,'Flexor motor')
+ drum.rotation.x=pi/2
+ bearingRing(drum,N,-.012,.16,.529,.012,48)
+ bearingRing(drum,D,-.036,.418,.526,.024,32)
+ bearingRing(drum,O,-.039,.462,.49,.003,32)
+ bearingRing(drum,B,-.018,.16,.185,.006,24)
+ for(let j=0;j<5;j++){
+   const pod=group(drum,'Tendon drive')
+   pod.rotation.z=j*2*pi/5
+   plate(pod,D,0,.294,-.018,.191,.204,.012,.03)
+   disc(pod,A,0,.294,-.028,.082,.008,16)
+   disc(pod,G,0,.294,-.034,.056,.004,12)
+   disc(pod,N,0,.294,-.038,.032,.004,6)
+ }
+ for(const side of [-1,1]){
+   const guide=group(feed,'Wrist way',side*.655,0,0)
+   box(guide,D,0,-1.26,.046,.034,1.48,.307)
+   box(guide,O,-side*.021,-1.26,.046,.008,1.48,.191)
+   const follower=group(motor,'Wrist shoe',side*.5795,0,0)
+   box(follower,B,0,.02,0,.1,.04,.132)
+   box(follower,N,side*.0455,.116,.05,.008,.152,.027)
+ }
+
+ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
  rigs.push({cap,hand,arm,elbow,leg,shin,foot,rack,breast,run(){
 
@@ -2738,8 +2793,9 @@ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
  // Keep the thumb tucked and the palm square to the throat until the
  // bearing has cleared the mouth. Rotation starts after full extension.
  const ready=clampAt(401,427)
- hand.position.y=-.675-.344*ready-1.271*open
+ hand.position.y=-.697-.322*ready-1.271*open
  hand.position.z=.092*(1-clampAt(si?764:669,si?772:676))
+ motor.position.set(0,hand.position.y+.114*hand.scale.y+.0001,hand.position.z)
  hand.rotation.set(0,.031*clampAt(565,644)+(si?1.474:3.278)*turn-(si?.664:2.468)*q(2225,2287),0)
 
  for(let {blind,side16,k} of blinds16){
@@ -3581,13 +3637,21 @@ for(let [si,r] of rigs.entries()){
 
  for(let k=0;k<2;k++)for(let j=0;j<=ny;j++)for(let l=0;l<=nx;l++){
 
- let u=l/nx,v=j/ny,theta=kind==="wrist"?.0035+.352*u:mid+(u-.5)*(span-.0042),phi=kind==="wrist"?.174*(2*v-1):c+(d-c)*(.003+.994*v)
+ let u=l/nx,v=j/ny,theta=kind==="wrist"?.00322+.36068*u:mid+(u-.5)*(span-.0042),phi=kind==="wrist"?.1843*(2*v-1):c+(d-c)*(.003+.994*v)
 
+ // A shallow corner relief clears the spindle after the plate turns over.
+ if(kind==='chest')theta-=.0058*(1-clampAt(.14,.29,v))*u
  let z=(kind==="shoulder"?4.48:R)-wall*k
 
  let pt=new V(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi)).multiplyScalar(z).applyQuaternion(inv)
 
  if(kind==='shoulder')pt.z+=R-4.48
+ // Sample the folded faces on the same sphere as the gauntlet.
+ // Keep each rear face in its original bearing seat.
+ if(flip&&!k){
+   pt.multiplyScalar(4.48/R)
+   pt.z+=R-4.48
+ }
  if(flip&&k)pt.z=R-depth+.41*(R-depth-pt.z)
  if(kind==='chest'&&k)pt.z=R-.34
 
@@ -3763,10 +3827,10 @@ for(let [si,r] of rigs.entries()){
  // barrel. The bearing surface uses its actual sampled vertices.
  const base=group(m,'Gauntlet ribs')
  const inner=(x,y)=>new V().fromBufferAttribute(g.attributes.position,n+25*y+x)
- for(const col of [4,11,18]){
+ for(const [col,start] of [[3,4],[13,12],[19,16]]){
    const points=[],indices=[]
    for(let j=3;j<=17;j++)for(let l=0;l<=2;l++){
-     const row=col+l
+     const row=start+l
      const [x,y,z]=r.elbow.userData.cast15(Math.floor(row/4),row%4/4,pi+(10-j)*pi/48)
      const pt=inner(col+l,j)
      const h=points.length
@@ -3779,7 +3843,7 @@ for(let [si,r] of rigs.entries()){
      if(j>3&&l===0)edge(h,h-6)
      if(j>3&&l===2)edge(h-6,h)
    }
-   obj(base,geo(points,indices),col===11?A:N,0,0,0,32)
+   obj(base,geo(points,indices),col===13?A:N,0,0,0,32)
  }
 
  // Four independently pinned teeth per wrist. The seat follows the
@@ -3826,7 +3890,7 @@ for(let [si,r] of rigs.entries()){
 const trim=group(m,'Recessed edge shoes')
 const localMid=mid+angle
 const cover=kind==='flank' && localMid+span/2>1.64
-const rim40=kind==='wrist'
+const rim40=kind==='wrist'||flip
 const shade=kind==='flank'||rim40?0xa14b1b:0x3f526c
 function patch40(left,right,bottom,top,radius,mat,texture=false){
  const pts=[],uv=[],idx=[],nx=Math.max(2,Math.ceil((right-left)*32)),ny=Math.max(2,Math.ceil((top-bottom)*32))
@@ -3847,7 +3911,7 @@ function patch40(left,right,bottom,top,radius,mat,texture=false){
 const lo=Math.min(c,d),hi=Math.max(c,d),lt=localMid-span/2,rt=localMid+span/2
 // No duplicate strip on the gauntlet. The shoulder has its own
 // countersunk lip. Cut back only the returns bordering these panels.
-if(!rim40 && kind!=='shoulder'){
+if(!rim40 && kind!=='shoulder' && !(i===3 && (kind==='hip'||kind==='sole'))){
  const r40=4.422-.0017*i
  if(!cover){
  const innerEdge=(kind==='flank'&&i===3)||(kind==='back'&&i===1)
@@ -4256,6 +4320,13 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  if(kind==='hip')pivot.x+=.36*(clampAt(478,495)-clampAt(512,533))
 
+ if(flip){
+  // Separate the halves tangentially before rolling the panels over.
+  const lead=clampAt(289,308,shellFrame52)-clampAt(332,359,shellFrame52)
+  pivot.x+=.038*lead
+  if(kind==='shin')pivot.x+=.155*(clampAt(326,350,shellFrame52)-clampAt(506,570))
+  pivot.y+=(kind==='shin'?-.032:.032)*lead
+ }
  if(kind==='sole')pivot.y-=.995*(1-clampAt(473,573))*(1-intro39)
  if(kind==='sole')pivot.y-=1.13*(clampAt(349,374)-clampAt(411,437))
 
@@ -4379,12 +4450,20 @@ if(['flank','hip','collar','sole'].includes(kind)){
  pivot.z-=1.195*(clampAt(451,523)-run)
  }
  if(kind==='collar')pivot.z-=1.195*(clampAt(603,664)-run)
+ if(flip){
+  // Separate the halves tangentially before rolling the panels over.
+  const lead=clampAt(289,308,shellFrame52)-clampAt(332,359,shellFrame52)
+  pivot.x+=.038*lead
+  if(kind==='shin')pivot.x+=.155*(clampAt(326,350,shellFrame52)-clampAt(506,570))
+  pivot.y+=(kind==='shin'?-.032:.032)*lead
+ }
  if(kind==='sole')pivot.y-=.995*(1-clampAt(473,573))*(1-intro39)
  if(kind==='sole')pivot.y-=.42*(clampAt(314,340,shellFrame52)-clampAt(359,397))
  if(kind==='calf')pivot.z-=.95*(clampAt(298,325,shellFrame52)-clampAt(352,392))
  if(kind==='calf')pivot.y-=1.45*(clampAt(488,521)-clampAt(641,709))
  if(kind==='flank')pivot.x+=.08*clampAt(287,297,shellFrame52)*(1-clampAt(303,316,shellFrame52))+.64*clampAt(.08,.63,1-intro39)*(1-clampAt(326,343))+.83*(clampAt(313,331,shellFrame52)-clampAt(344,374))+.975*(clampAt(457,489)-clampAt(600,644))
  if(kind==='shin')pivot.y-=.52*(clampAt(466,498)-clampAt(549,569))
+ if(kind==='hip')pivot.x+=.103*(clampAt(289,301,shellFrame52)-clampAt(333,351))
  if(kind==='hip')pivot.x+=.695*(clampAt(316,331)-clampAt(342,365))+.74*(clampAt(380,408)-clampAt(447,466))
  if(kind==='hip'){pivot.y-=.88*(clampAt(489,519)-clampAt(578,611));pivot.x+=.82*(clampAt(435,460)-clampAt(478,510))}
  if(kind==='shoulder'){
@@ -5478,52 +5557,43 @@ for(let si=0;si<2;si++){
   [.816,.032],[.839,.032],[.839,.0553],[.903,.0553],[.903,-.0553],[.839,-.0553],[.839,-.032],[.816,-.032]]
  section57(fore,N,shoes,.165)
  section57(fore,O,[[.958,-.058],[.969,-.058],[.969,.058],[.958,.058]],.144)
- const stud=group(fore,'Clavicle ball',1.12,0,0)
- rod(fore,D,[.969,0,0],[1.024,0,0],.067,.038,20)
- obj(stud,new T.SphereGeometry(.096,48,32),G,0,0,0,0)
+ const stud=group(fore,'Clavicle ball',1.185,0,0)
+ rod(fore,D,[.969,0,0],[0.976,0,0],.121,.096,24)
+ obj(stud,new T.SphereGeometry(.209,72,52),O,0,0,0,0)
  // A wide sliding shelf carries an open tee. No pin or link restrains
  // the shoulder ball. Lower the shelf before retracting it into the body.
- const frontZ=.782
+ const frontZ=.659
  const stay=group(pad,'Clavicle stay',1.7073,2.62,frontZ)
  const head=group(stay,'Clavicle head')
- const cradle=group(head,'Open shoulder cup',0,.154,0)
- const rails=[]
- for(let j=0;j<3;j++){
-   const slide=group(stay,'Socket guide')
-   rails.push(slide)
-   const h=.075-j*.014,w=.11-j*.018
-   for(const k of [-1,1]){
-     box(slide,j===1?B:N,.088,0,k*(w-.007),.176,2*h,.014)
-     box(slide,j===1?B:N,.088,k*(h-.005),0,.176,.01,2*w-.028)
-   }
- }
+ const cradle=group(head,'Open shoulder cup',0,.288,0)
+ const rail=group(stay,'Socket guide')
+ box(rail,D,.091,-.047,0,.182,.018,.25)
+ for(const z of [-.134,.134])box(rail,B,.091,0,z,.182,.078,.018)
  const cupProfile=[]
- for(let j=0;j<=10;j++){
-   const theta=.79*j/10
-   cupProfile.push(new T.Vector2(0.0964*Math.sin(theta),-0.0964*Math.cos(theta)))
+ for(let j=0;j<=18;j++){
+   const theta=.79*j/18
+   cupProfile.push(new T.Vector2(.20965*Math.sin(theta),-.20965*Math.cos(theta)))
  }
- cupProfile.push(new T.Vector2(.093,-.0765),new T.Vector2(.096,-.088),
-   new T.Vector2(.074,-.116),new T.Vector2(.046,-.128),new T.Vector2(0,-.128))
- obj(cradle,new T.LatheGeometry(cupProfile,40),B,0,0,0,0)
- const ring=new T.TorusGeometry(.09,.005,6,40)
- obj(cradle,ring,O,0,-.093,0,0).rotation.x=pi/2
- plate(head,D,-.0195,-.009,0,.165,.058,.126,.015)
- rod(head,O,[0,.0201,0],[0,.0259,0],.046,.046,24)
+ cupProfile.push(new T.Vector2(.186,-.148),new T.Vector2(.2,-.164),
+   new T.Vector2(.172,-.214),new T.Vector2(.124,-.248),new T.Vector2(0,-.248))
+ obj(cradle,new T.LatheGeometry(cupProfile,72),B,0,0,0,0)
+ const ring=new T.TorusGeometry(.1995,.008,8,72)
+ obj(cradle,ring,G,0,-.181,0,0).rotation.x=pi/2
+ plate(head,N,-.043,0,0,.326,.075,.246,.018)
+ rod(head,N,[0,.0376,0],[0,.0399,0],.118,.118,32)
  const resolveStay=()=>{
-   stay.position.z=frontZ-.96*(1-clampAt(331,365))-.61*(1-clampAt(706,733))
+   stay.position.z=frontZ-1.63*(1-(clampAt(1160,1181)-clampAt(1463,1477)))
    const center=new V(0,.355,0).applyQuaternion(r.swing.quaternion).add(r.socket.position)
    const a=-xAxis.clone().applyQuaternion(r.swing.quaternion).z,b=zAxis.clone().applyQuaternion(r.swing.quaternion).z
-   const az=Math.asin(T.MathUtils.clamp((frontZ-center.z)/(1.12*Math.hypot(a,b)),-1,1))-Math.atan2(a,b)
-   const index=clampAt(670,736)-clampAt(1476,1490)
-   fore.rotation.y=(-1.5-.82*clampAt(510,632)-3.04*(1-clampAt(350,371)))*(1-index)+(az-pi)*index
-   const ball=new V(1.12,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center)
-   const reach=clampAt(1056,1071)-clampAt(1464,1476)
-   const seat=clampAt(1071,1082)-clampAt(1456,1464)
-   const height=ball.y-.154-.064*(1-seat)
-   stay.position.y=2.64+(clampAt(1045,1056)-clampAt(1470,1478))*(height-2.64)
-   const travel=reach*(ball.x-stay.position.x-.2781)
-   for(const [i,part] of rails.entries())part.position.x=i*travel/2
-   head.position.x=.2781+travel
+   const az=Math.asin(T.MathUtils.clamp((frontZ-center.z)/(1.185*Math.hypot(a,b)),-1,1))-Math.atan2(a,b)
+   const index=clampAt(1079,1108)-clampAt(1479,1496)
+   fore.rotation.y=(-1.5-1.44*clampAt(493,618)-.36*(clampAt(770,907)-clampAt(1079,1108))-3.04*(1-clampAt(350,371)))*(1-index)+(az-pi)*index
+   const ball=new V(1.185,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center)
+   const lift=clampAt(1100,1120)-clampAt(1476,1487)
+   const seat=clampAt(1182,1193)-clampAt(1450,1463)
+   stay.position.y=2.54+lift*(ball.y-.288-.103*(1-seat)-2.54)
+   const extend=clampAt(1177,1182)-clampAt(1462,1466)
+   head.position.x=.224+extend*(ball.x-stay.position.x-.224)
  }
  const track=group(guide47,'Shoulder T rail')
  section57(track,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])
@@ -6014,7 +6084,7 @@ for(let [i,r] of rigs.entries()){
 
  let center=-.058,cy=-.084
 
- let profile=new T.Shape([[-.826,-.861],[.677,-.861],[.854,-.696],[.863,.667],[.601,.949],[-.656,.944],[-.827,.784]].map(p=>new T.Vector2(...p)))
+ let profile=new T.Shape([[-.826,-.861],[.677,-.861],[.854,-.696],[.863,.667],[.601,.949],[-.656,.944],[-.810,.784]].map(p=>new T.Vector2(...p)))
 
  let hole=new T.Path();hole.absarc(center,cy,.461,0,pi*2,true);profile.holes.push(hole)
 
@@ -7062,7 +7132,7 @@ function transform(n){for(let fn of knees17)fn(n);for(let fn of pulses17)fn(n);
 
  let a=clampAt(1077+j*4,1103+j*3),b=clampAt(1150+j*3,1173+j*2)
 
- door.position.x=j===0?.769+1.07*(a-clampAt(1157,1183)):.269+.522*j+(1.57-.522*j)*a-(1.073-.522*j)*b
+ door.position.x=j===0?.769+1.07*(a-clampAt(1157,1183)):.269+.522*j+(1.57-.522*j)*a-(1.073-.522*j+(j===2?.143:0))*b
 
  }
 
