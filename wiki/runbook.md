@@ -21,13 +21,20 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 |---|---|---|
 | 0초 | F261 | 아래와 뒤에서 행성 외피를 벗어나는 발이나 장갑이 있는지 확인한다. |
 | 2.8초 | F331 | 정강이 회색 판 위로 주황색 다이얼과 검은 원판이 비집고 나오는지 본다. |
+| 3.36초 | F345 | 중앙을 향해 접힌 팔이 앞쪽으로 빠져나온다. 양팔의 돌기는 팔뚝에 남는다. |
 | 5.2초 | F391 | 발바닥과 골반 레일 하단, 받침과 몸체의 연결 상태를 살핀다. |
+| 5.6초 | F401 | 손목과 장갑이 함께 회전하고 장갑을 통과하는 봉이 없는지 확인한다. |
 | 9.2초 | F491 | 고관절과 중앙으로 말린 복부 셔터의 간격을 본다. |
 | 10.24초 | F517 | 접히는 등판 세 조각과 주봉, 보조봉의 접점을 본다. |
 | 10.28초 | F518 | 화면에는 10.3초로 반올림된다. 옆에서 두 무릎 핀과 허벅지, 정강이 간격을 본다. |
+| 15.92초 | F659 | 어깨 위 두 받침이 레일에 닿고 분사가 끝난다. |
+| 16.52초 | F674 | 손목 안쪽의 모터 받침과 양쪽 레일이 맞물린 상태를 본다. |
+| 21.9초 | F808~809 | 등판 위쪽 보조봉과 회색 판, 날개 받침, 주봉의 체결면을 각각 대조한다. |
 | 25.92초 | F909 | 종아리 뒤판에 겉판 지지대가 좌우 두 곳씩 닿는지 확인한다. |
 | 29.44초 | F997 | 정면의 원판과 회전한 허벅지의 각도를 구별한다. |
 | 35.72초 | F1154 | 전진한 코어의 잠금쇠와 프레임 지지대를 확인한다. |
+| 40.76초 | F1280 | 몸통 받침 위에 어깨 볼이 앉아 있다. |
+| 49.16초 | F1490 | 견갑은 발사관을 접고 어깨 축을 따라 젖혀진다. |
 
 ## 자동 검사
 
@@ -36,6 +43,19 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```sh
 node --check src/orbit.js
 npm test
+npm run inspect -- 261 366 "Shoulder" "Breastplate"
+npm run inspect -- 261 366 "Shoulder" "chest • guided hinge"
+npm run inspect -- 391 410 "wrist • guided hinge"
+npm run inspect -- 997 997 "Docking frame flank"
+npm run inspect -- 655 682 "Wrist drive"
+npm run inspect -- 796 848 "Yoke link"
+npm run inspect -- 796 848 "Outer yoke"
+npm run inspect -- 808 809 "Ring main arm"
+npm run inspect -- 808 809 "Strut flange"
+npm run inspect -- 808 809 "Wing catch"
+npm run inspect -- 808 809 "Ring saddle"
+npm run inspect -- 1160 1194 "Clavicle stay"
+npm run inspect -- 1450 1496 "Clavicle carriage"
 npm run inspect -- 331 331
 npm run inspect -- 261 353 "Greave housing" "Split toe"
 npm run inspect -- 380 405 "Hip guide" "Greave housing"

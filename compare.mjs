@@ -23,7 +23,11 @@ for(const tag of tags){
       a.dock35?.base.traverse(o=>o.layers.enable(12))
     }
   }
-  S.traverse(o=>{if(o.isLight)o.layers.enable(12)})
+  // Isolate the actual moving wrist hardware without modifying the player.
+  for(const name of ['Wrist drive','Wrist bezel','Fist','Cuff shutter leaf']){
+    rigs[0].elbow.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(13)))
+  }
+  S.traverse(o=>{if(o.isLight){o.layers.enable(12);o.layers.enable(13)}})
   closeCamera.layers.set(12)
   const reviewCamera=C.clone()
   const stations={
@@ -32,8 +36,16 @@ for(const tag of tags){
     launch:[2.75,3.2,3.71,4.9,-.7,.35],
     wrist:[0,-2.18,.05,3.95,.04,1.08],
     sealed:[1.73,2.06,1.95,2.82,.1,0],
-    pauldron:[3.12,3.98,.43,4.72,.45,.15],
-    flight:[3.57,4.43,-.48,7.75,1.18,.06],
+    pauldron:[4.18,3.43,.45,5.26,.62,-.04],
+    planet:[0,.62,0,16.9,-.23,.06],
+    unfold:[0,.65,4.2,9.8,0,-.12],
+    lid:[0,-1.53,-1,4.7,3.09,.42],
+    yoke:[2.17,1.67,-3.98,4.07,3.21,-.02],
+    bridge:[2,2.65,.66,1.97,.68,-.23],
+    drive:[0,-1.94,.04,4.22,.45,-.86],
+    glow:[0,-.31,.84,2.94,.12,-.045],
+    keeper:[0,-1.92,-.45,3.18,2.15,.12],
+    flight:[4.11,3.58,.15,7.3,1.12,-.09],
     link:[3.14,2.04,3.38,6.23,-.95,0],
     socket:[2.05,1.8,-2.018,1.82,1.8,-.05],
     rim:[1.81,-1.24,.04,2.86,1.11,-.17],
@@ -52,9 +64,9 @@ for(const tag of tags){
     delta=x; tilt=y; magnify=z; show(n)
     if(stations[station]){
       const [u,v,w,range,az,alt]=stations[station]
-      const anchor=['damper','backplate'].includes(station)?detailShin:
-        station==='wrist'?rigs[0].elbow:trunk
-      reviewCamera.layers.set(anchor===detailShin?12:0)
+      const anchor=['damper','backplate','keeper','glow'].includes(station)?detailShin:
+        ['wrist','drive'].includes(station)?rigs[0].elbow:station==='lid'?rigs[1].elbow:trunk
+      reviewCamera.layers.set(station==='drive'?13:anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect
