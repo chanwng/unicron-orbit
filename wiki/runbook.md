@@ -15,18 +15,20 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 ## 재현할 화면
 
-재생을 멈추고 타임라인을 선택한다. 방향키로 한 프레임씩 이동하며 왼쪽 위의 F 번호를 확인한다. 4 Views에서 각 창을 따로 회전하고 휠로 확대한다.
+재생을 멈추고 타임라인을 선택한다. 방향키로 한 프레임씩 이동하며 왼쪽 위의 F 번호를 확인한다. 한 화면에서 드래그로 회전하고 휠로 확대한다.
 
 | 시간 | 프레임 | 확인 대상 |
 |---|---|---|
 | 0초 | F261 | 아래와 뒤에서 행성 외피를 벗어나는 발이나 장갑이 있는지 확인한다. |
 | 2.8초 | F331 | 정강이 회색 판 위로 주황색 다이얼과 검은 원판이 비집고 나오는지 본다. |
 | 5.2초 | F391 | 발바닥과 골반 레일 하단, 받침과 몸체의 연결 상태를 살핀다. |
+| 10.24초 | F517 | 접히는 등판 세 조각과 주봉, 보조봉의 접점을 본다. |
 | 10.28초 | F518 | 화면에는 10.3초로 반올림된다. 옆에서 두 무릎 핀과 허벅지, 정강이 간격을 본다. |
+| 25.92초 | F909 | 종아리 뒤판에 겉판 지지대가 좌우 두 곳씩 닿는지 확인한다. |
 
 ## 자동 검사
 
-`npm run build` 직전에 `prebuild`가 주요 13프레임을 확인한다. 검사에 실패하면 새 번들을 만들지 않는다. 남아 있는 `dist/`는 이전 빌드일 수 있다. 전체 재생 구간은 `npm test`로 확인한다.
+`npm run build` 직전에 `prebuild`가 주요 17프레임을 확인한다. 검사에 실패하면 새 번들을 만들지 않는다. 남아 있는 `dist/`는 이전 빌드일 수 있다. 전체 재생 구간은 `npm test`로 확인한다.
 
 ```sh
 node --check src/orbit.js
@@ -34,6 +36,8 @@ npm test
 npm run inspect -- 331 331
 npm run inspect -- 261 353 "Greave housing" "Split toe"
 npm run inspect -- 380 405 "Hip guide" "Greave housing"
+npm run inspect -- 500 565 "back slide" "back • guided hinge"
+npm run inspect -- 800 930 "Calf standoff"
 git diff --check
 ```
 

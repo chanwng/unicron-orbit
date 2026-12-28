@@ -16,7 +16,13 @@ for(const tag of tags){
   const bridge=`
   const closeCamera=C.clone()
   const detailShin=rigs[1].shin
-  detailShin.traverse(o=>o.layers.enable(12))
+  rigs[1].leg.traverse(o=>o.layers.enable(12))
+  for(const a of stacks){
+    if(a.kind==='calf' && a.carriage.parent.scale.x>0){
+      a.carriage.traverse(o=>o.layers.enable(12))
+      a.dock35?.base.traverse(o=>o.layers.enable(12))
+    }
+  }
   S.traverse(o=>{if(o.isLight)o.layers.enable(12)})
   closeCamera.layers.set(12)
   window.renderComparison=(n,x,y,z,detail)=>{
