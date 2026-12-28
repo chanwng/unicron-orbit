@@ -19,7 +19,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 | 시간 | 프레임 | 확인 대상 |
 |---|---|---|
-| 0초 | F261 | 아래와 뒤에서 행성 외피를 벗어나는 발이나 장갑이 있는지 확인한다. |
+| 0초 | F261 | [측면 적도](http://127.0.0.1:8080/compare.html?view=flank) 끝판 틈을 확인한다. 아래와 뒤에서 행성 외피를 벗어나는 발이나 장갑이 있는지 확인한다. |
 | 2.8초 | F331 | 정강이 회색 판 위로 주황색 다이얼과 검은 원판이 비집고 나오는지 본다. |
 | 3.36초 | F345 | 중앙을 향해 접힌 팔이 앞쪽으로 빠져나온다. 양팔의 돌기는 팔뚝에 남는다. |
 | 5.2초 | F391 | 발바닥과 골반 레일 하단, 받침과 몸체의 연결 상태를 살핀다. |
@@ -29,11 +29,11 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 10.28초 | F518 | 화면에는 10.3초로 반올림된다. 옆에서 두 무릎 핀과 허벅지, 정강이 간격을 본다. |
 | 15.92초 | F659 | 어깨 위 두 받침이 레일에 닿고 분사가 끝난다. |
 | 16.52초 | F674 | 손목 안쪽의 모터 받침과 양쪽 레일이 맞물린 상태를 본다. |
-| 21.9초 | F808~809 | 등판 위쪽 보조봉과 회색 판, 날개 받침, 주봉의 체결면을 각각 대조한다. |
+| 21.9초 | F808~809 | [외곽 원호 받침](http://127.0.0.1:8080/compare.html?view=receiver)과 등판 위쪽 보조봉과 회색 판, 날개 받침, 주봉의 체결면을 각각 대조한다. |
 | 25.92초 | F909 | 종아리 뒤판에 겉판 지지대가 좌우 두 곳씩 닿는지 확인한다. |
 | 29.44초 | F997 | 정면의 원판과 회전한 허벅지의 각도를 구별한다. |
 | 35.72초 | F1154 | 전진한 코어의 잠금쇠와 프레임 지지대를 확인한다. |
-| 40.76초 | F1280 | 몸통 받침 위에 어깨 볼이 앉아 있다. |
+| 40.76초 | F1280 | 보조관절이 수평이고 몸통 받침 위에 어깨 볼이 앉아 있다. [양쪽 정강이](http://127.0.0.1:8080/compare.html?view=lights) 위에는 각 다섯 칸이 파랗게 빛난다. |
 | 49.16초 | F1490 | 견갑은 발사관을 접고 어깨 축을 따라 젖혀진다. |
 
 ## 자동 검사
@@ -64,6 +64,11 @@ npm run inspect -- 800 930 "Calf standoff"
 npm run inspect -- 261 370 "Wrist tooth saddle"
 npm run inspect -- 475 510 "Side rib" "Hip pitch"
 npm run inspect -- 455 495 "Hip edge frame"
+npm run inspect -- 261 336 "flank • guided hinge"
+npm run inspect -- 808 809 "Ring saddle"
+npm run inspect -- 808 809 "Arc tube"
+npm run inspect -- 1168 1472 "Auxiliary rocker"
+npm run inspect -- 706 808 "Wrist iris"
 npm run inspect -- 840 920 "Sector"
 npm run inspect -- 261 351 "shoulder • guided hinge"
 npm run inspect -- 1077 1090 "shoulder • guided hinge"

@@ -18,15 +18,19 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="unfold" data-frame="345">팔 · 중앙에서 전개</option>
 <option value="lid" data-frame="401">5.6초 · 팔뚝 바깥면</option>
 <option value="drive" data-frame="674">팔뚝 · 손목 내부</option>
+<option value="lights" data-frame="1280">정강이 · 양쪽 조명</option>
+<option value="flank" data-frame="261">측면 · 적도 이음새</option>
+<option value="contacts" data-frame="575">견갑 · 발사대 접점</option>
+<option value="receiver" data-frame="808">날개 · 외곽 원호 받침</option>
 <option value="glow" data-frame="1280">정강이 · 통풍구 조명</option>
 <option value="yoke" data-frame="809">등 · 날개 받침</option>
-<option value="bridge" data-frame="1280">어깨 · 볼 받침</option>
+<option value="bridge" data-frame="1280">어깨 · 보조관절과 볼 받침</option>
 <option value="keeper" data-frame="924">종아리 · 잠금쇠</option>
 <option value="damper" data-frame="351">종아리 · 완충기</option>
 <option value="backplate" data-frame="351">종아리 · 뒤판</option>
 <option value="link" data-frame="491">견갑 · 분리</option>
 <option value="launch" data-frame="575">견갑 · 안쪽 발사대</option>
-<option value="wrist" data-frame="704">손목 · 조임쇠</option>
+<option value="wrist" data-frame="714">손목 · 조임쇠</option>
 <option value="sealed" data-frame="912">가슴 · 셔터 닫힘</option>
 <option value="pauldron" data-frame="1280">견갑 · 어깨 안착</option>
 <option value="flight" data-frame="1490">견갑 · 비행 힌지</option>
@@ -136,12 +140,12 @@ function clip(button,first,last){
  if(pause)return
  playing=button
  if(button===arms){
-   if(station.value!=='drive'){
+   if(!['drive','wrist','flank'].includes(station.value)){
      setDetail(false)
      station.value='unfold'
    }
  }else if(button===jets){
-   if(!['pauldron','flight','launch','bridge','yoke'].includes(station.value)){
+   if(!['pauldron','flight','launch','bridge','yoke','contacts','receiver'].includes(station.value)){
      setDetail(false)
      station.value='pauldron'
    }
@@ -156,11 +160,14 @@ function clip(button,first,last){
  }
  raf=requestAnimationFrame(tick)
 }
-arms.onclick=()=>station.value==='drive'?clip(arms,650,720):clip(arms,308,367)
+arms.onclick=()=>{
+ const range={drive:[650,720],wrist:[650,720],flank:[261,336]}
+ clip(arms,...(range[station.value]||[308,367]))
+}
 play.onclick=()=>clip(play,340,565)
 dock.onclick=()=>clip(dock,800,930)
 jets.onclick=()=>{
- const range={yoke:[774,855],bridge:[1156,1200],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
+ const range={contacts:[564,591],receiver:[798,819],yoke:[774,855],bridge:[1156,1200],launch:[535,631],flight:[1440,1550],pauldron:[589,704]}
  clip(jets,...(range[station.value]||range.pauldron))
 }
 slider.addEventListener('input',stopClip)
