@@ -13,6 +13,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 [플레이어](http://127.0.0.1:8080/)를 연다. 서버가 이미 실행 중이면 빌드만 다시 하고 페이지를 새로 고친다. 서버를 실행한 터미널에서 Ctrl+C로 종료한다.
 
+[카메라 무빙으로 보기](http://127.0.0.1:8080/?camera=cinema)에서 Play를 누른다. 재생 중이거나 멈춘 상태에서 하단 Cinema 버튼으로 기본 시점과 전환할 수 있다. 좁은 화면에는 비디오카메라 아이콘이 표시된다. 시간은 그대로이고 사용자가 바꾼 회전과 확대는 초기화된다. 드래그와 확대 후 더블클릭하면 해당 프레임의 카메라로 돌아온다.
+
 ## 재현할 화면
 
 재생을 멈추고 타임라인을 선택한다. 방향키로 한 프레임씩 이동하며 왼쪽 위의 F 번호를 확인한다. 한 화면에서 드래그로 회전하고 휠로 확대한다.
@@ -21,6 +23,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 |---|---|---|
 | 0초 | F261 | [측면 적도](http://127.0.0.1:8080/compare.html?view=flank) 끝판 틈을 확인한다. 아래와 뒤에서 행성 외피를 벗어나는 발이나 장갑이 있는지 확인한다. |
 | 2.8초 | F331 | 정강이 회색 판 위로 주황색 다이얼과 검은 원판이 비집고 나오는지 본다. |
+| 3.20초 | F341 | [측면 판 전개](http://127.0.0.1:8080/compare.html?view=breakout)에서 측면 판 재생을 누른다. 같은 시점으로 V52.22의 왕복과 V52.23의 한 번 벌어지는 동작을 비교한다. |
 | 3.36초 | F345 | 중앙을 향해 접힌 팔이 앞쪽으로 빠져나온다. 양팔의 돌기는 팔뚝에 남는다. |
 | 5.2초 | F391 | 발바닥과 골반 레일 하단, 받침과 몸체의 연결 상태를 살핀다. |
 | 5.6초 | F401 | 손목과 장갑이 함께 회전하고 장갑을 통과하는 봉이 없는지 확인한다. |
@@ -65,7 +68,7 @@ npm run inspect -- 800 930 "Calf standoff"
 npm run inspect -- 261 370 "Wrist tooth saddle"
 npm run inspect -- 475 510 "Side rib" "Hip pitch"
 npm run inspect -- 455 495 "Hip edge frame"
-npm run inspect -- 261 336 "flank • guided hinge"
+npm run inspect -- 261 417 "flank • guided hinge"
 npm run inspect -- 808 809 "Ring saddle"
 npm run inspect -- 808 809 "Arc tube"
 npm run inspect -- 1168 1472 "Auxiliary rocker"

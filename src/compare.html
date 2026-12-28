@@ -19,6 +19,7 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="lid" data-frame="401">5.6초 · 팔뚝 바깥면</option>
 <option value="drive" data-frame="674">팔뚝 · 손목 내부</option>
 <option value="lights" data-frame="1280">정강이 · 양쪽 조명</option>
+<option value="breakout" data-frame="341">측면 · 주황색 판 전개</option>
 <option value="flank" data-frame="261">측면 · 적도 이음새</option>
 <option value="contacts" data-frame="575">견갑 · 발사대 접점</option>
 <option value="receiver" data-frame="808">날개 · 외곽 원호 받침</option>
@@ -127,10 +128,11 @@ const arms=document.querySelector('#arms'),dock=document.querySelector('#dock'),
 let raf=0,playing=null
 function stopClip(){
  cancelAnimationFrame(raf);raf=0;playing=null
- arms.textContent='팔 전개';play.textContent='합체 재생';dock.textContent='겉판 체결 재생';jets.textContent='견갑 재생'
+ arms.textContent=station.value==='breakout'?'측면 판 재생':'팔 전개';play.textContent='합체 재생';dock.textContent='겉판 체결 재생';jets.textContent='견갑 재생'
 }
 function setDetail(on){
  station.value=""
+ arms.textContent="팔 전개"
  detail=on
  detailButton.classList.toggle('active',on)
  detailButton.setAttribute('aria-pressed',String(on))
@@ -144,7 +146,7 @@ function clip(button,first,last){
  if(pause)return
  playing=button
  if(button===arms){
-   if(!['drive','wrist','flank'].includes(station.value)){
+   if(!['drive','wrist','flank','breakout'].includes(station.value)){
      setDetail(false)
      station.value='unfold'
    }
@@ -165,7 +167,7 @@ function clip(button,first,last){
  raf=requestAnimationFrame(tick)
 }
 arms.onclick=()=>{
- const range={drive:[650,720],wrist:[650,720],flank:[261,336]}
+ const range={drive:[650,720],wrist:[650,720],flank:[261,336],breakout:[310,417]}
  clip(arms,...(range[station.value]||[308,367]))
 }
 play.onclick=()=>clip(play,340,565)
@@ -181,8 +183,10 @@ station.onchange=()=>{
  const value=station.value
  setDetail(false)
  station.value=value
+ if(value==="breakout")arms.textContent="측면 판 재생"
  if(value)seek(station.selectedOptions[0].dataset.frame)
 }
+stopClip()
 if(!station.value)setDetail(detail)
 activate(active)
 </script></html>
