@@ -47,9 +47,9 @@ export const separate = [
   ['Hip edge frame','Hip axle'], ['Hip edge frame','Outer bearing'],
   ['Hip edge frame','Pitch race'], ['Hip edge frame','Femoral shell'],
   ['Pitch race','Outer bearing'], ['Dorsal socket','Docking collar'],
-  ['Shoulder keeper','Shoulder bearing bed'],
+  ['Socket runner','Socket base'], ['Socket beam','Glenoid cup'],
   ['Captured saddle','Shoulder T rail'],
-  ['Shoulder heel stop','Clavicle head'], ['Clavicle head','Socket guide'], ['Auxiliary rocker','Clavicle head'], ['Wrist iris','Wrist collar'],
+  ['Glenoid liner','Socket bell'], ['Glenoid liner','Socket rib'], ['Wrist iris','Wrist collar'],
   ['Arc socket','Wing catch'], ['Arc tube','Wing catch'], ['Pauldron contact','Contact yoke'],
   ['Femoral shell','Knee vent'],
   ['Femoral shell','Shin clevis'],
@@ -106,7 +106,7 @@ export const separate = [
 
 // Sweep each of these assemblies against everything outside its own subtree.
 export const sweep = [
-  'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','Clavicle brace','Brace bell crank','Flank spacer','wrist • guided hinge',
+  'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Glenoid support','Shoulder T rail','Humeral head','Flank spacer','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Wrist drive','Fist','Calf spring bracket','Instep bracket',
   'Hip cross bearing','Femoral load fork','Femoral swivel housing','Femoral swivel','Hip index ring','Hip pointer',

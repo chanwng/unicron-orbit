@@ -15,7 +15,7 @@ const stub = new Proxy(function(){}, {
 })
 const THREE = {...three, WebGLRenderer: class { constructor(){ return stub } }}
 const window = stub, document = stub, devicePixelRatio = 1
-const innerWidth = 1200, innerHeight = 900, location = {search:''}
+const innerWidth = 1200, innerHeight = 900, location = {search:'?socket='+(process.env.SOCKET || '')}
 const source = readFileSync(new URL('../src/orbit.js',import.meta.url),'utf8')
 const stop = source.indexOf('if(redrawing<0)transform(current)')
 assert(stop > 0, 'Update the headless entry point when the render loop changes')
@@ -193,8 +193,8 @@ assert.deepEqual([wingArms.length,flanges.length],[6,6])
 const yaw=named('Waist pivot')[0], deck=[named('Service floor')[0].children[0],named('Waist bolster')[0].children[0]]
 const sectors=named('Sector')
 const spindles=named('Door spindle'), guides=named('Spindle guide')
-const stays=named('Clavicle stay'), balls=named('Clavicle ball')
-assert.deepEqual([spindles.length,guides.length,stays.length,balls.length],[2,4,2,2])
+const sockets=named('Glenoid support'), heads=named('Humeral head')
+assert.deepEqual([spindles.length,guides.length,sockets.length,heads.length],[2,4,2,2])
 const doors=named('Chest slide'), crest=named('Sliding crest')[0]
 const cylinders=named('Apron cylinder'), shield=named('Waist shield')[0]
 assert.equal(doors.length,6)
@@ -234,107 +234,62 @@ function checkFlankMount(frame,tag){
     }
   }
 }
-function checkSupports(frame,tag){
-  checkFlankMount(frame,tag)
-  for(const [i,stay] of stays.entries()){
-    const head=stay.getObjectByName('Clavicle head')
-    const guides=stay.getObjectsByProperty('name','Socket guide')
-    const cup=head.getObjectByName('Open shoulder cup')
-    assert.equal(guides.length,1)
-    assert(cup && !stay.getObjectByName('Clavicle trunnion'),'Expected open cup'+tag)
-    const pivot=head.getObjectByName('Auxiliary rocker')
-    assert(cup.parent===pivot && origin(pivot).distanceTo(origin(head))<1e-6,'Unpinned rocker'+tag)
-    const cant=26*Math.PI/180
-    assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-cant-1e-6 && pivot.rotation.z<=0,'Rocker stop'+tag)
-    if(frame>=1193)assert(Math.abs(pivot.rotation.z+cant)<1e-8,'Shoulder seat not canted'+tag)
-    const keeper=cup.getObjectByName('Shoulder keeper')
-    const bed=cup.getObjectByName('Shoulder bearing bed')
-    const angle=-keeper.rotation.z
-    const limit=74*Math.PI/180
-    assert(keeper.parent===cup && keeper.position.length()===0 && keeper.rotation.x===0 &&
-      keeper.rotation.y===0 && angle>=0 && angle<=limit+1e-8,'Off keeper guide'+tag)
-    if(frame<=1193)assert(angle===0,'Keeper across entry'+tag)
-    const locked=frame>=1209
-    if(locked)assert(Math.abs(angle-limit)<1e-8,'Unlatched shoulder'+tag)
-    // Both flanges stay behind the radial lips throughout the stroke.
-    for(const sign of [-1,1]){
-      const dir=new three.Vector3(-Math.sin(.65),-Math.cos(.65),0).transformDirection(cup.matrixWorld)
-      const guide=new three.Raycaster(at(cup,0,0,sign*.079),dir,.23,.242)
-      const foot=guide.intersectObject(keeper,true).find(h=>h.object.isMesh)
-      const rail=guide.intersectObject(bed,true).find(h=>h.object.isMesh)
-      assert(rail && foot && rail.distance>=foot.distance && rail.distance-foot.distance<.0006,'Loose keeper'+tag)
+const jambs=named('Throat frame')
+const report={samples:0,min:Infinity,max:0}
+function checkGlenoid(frame,tag){
+  for(const [i,support] of sockets.entries()){
+    const base=support.getObjectByName('Socket base')
+    const carriage=support.getObjectByName('Socket runner')
+    const beam=support.getObjectByName('Socket beam')
+    const stages=beam.getObjectsByProperty('name','Socket sleeve')
+    const cup=support.getObjectByName('Glenoid cup')
+    const liner=cup.getObjectByName('Glenoid liner')
+    const {count,r,bore,gap,start}=liner.userData.seat
+    const head=heads[i],race=races[i]
+    const rail=race.getObjectByName('Shoulder T rail')
+    const shoe=race.getObjectByName('Race carriage')
+    assert.equal(liner.children.length,count===3?4:count,'Missing bearing surface'+tag)
+    assert(Math.abs(rail.rotation.y-shoe.rotation.y)+.295<.84,'Saddle beyond sector'+tag)
+    assert(Math.abs(rail.rotation.x)+Math.abs(rail.rotation.z)+rail.position.length()<1e-8,'Off-axis rail'+tag)
+    assert.equal(stages.length,6)
+    assert(Math.abs(base.position.z-carriage.position.z)<1e-8 &&
+      Math.abs(carriage.position.z-cup.position.z)<1e-8 && Math.abs(carriage.position.y-cup.position.y)<1e-8,
+      'Socket runner off its ways'+tag)
+    const axis=new three.Vector3(-1,0,0).transformDirection(support.matrixWorld)
+    const radial=new three.Raycaster(at(base,.014,-.03,.067),axis,0,.02)
+    const shoeFace=radial.intersectObject(base.children[0],false)[0]
+    const jamb=radial.intersectObject(jambs[i].children[0],false)[0]
+    assert(jamb && shoeFace && jamb.distance>=shoeFace.distance && jamb.distance-shoeFace.distance<.0003,
+      'Unsupported socket base'+tag)
+    for(const [j,tube] of stages.entries()){
+      const step=tube.position.z-(j?stages[j-1].position.z:0)
+      assert(step>=0 && step<.196 && tube.scale.z===1 && tube.position.x===0 && tube.position.y===0,
+        'Socket stroke '+step+tag)
     }
-    // Offset centre rays from shared triangle edges when the socket rotates.
-    if(locked)for(const z of [-.046,.00001,.046]){
-      const t=128*Math.PI/180
-      const dir=new three.Vector3(-Math.sin(t),-Math.cos(t),0).transformDirection(cup.matrixWorld)
-      const ray=new three.Raycaster(at(cup,0,0,z),dir,0,.22)
-      const sphere=ray.intersectObject(balls[i].children[0],false)[0]
-      const top=ray.intersectObject(keeper,true).find(h=>h.object.isMesh)
-      assert(top && sphere && top.distance>=sphere.distance && top.distance-sphere.distance<.0013,'Missing upper contact '+z+' '+sphere?.distance+' '+top?.distance+tag)
-    }
-    const heel=head.getObjectByName('Shoulder heel stop')
-    assert(heel && Math.abs(heel.rotation.z+cant)<1e-8 && heel.parent===head,'Missing fixed stop'+tag)
-    if(frame===261)for(const side of [-1,1]){
-      const across=new three.Vector3(0,0,side).transformDirection(heel.matrixWorld)
-      const ray=new three.Raycaster(at(heel,.05,.02,0),across,0,.069)
-      const cap=ray.intersectObject(heel.children[0],false)[0]
-      const cheek=ray.intersectObjects(head.children,false).find(h=>h.object.isMesh)
-      assert(cheek && cap && cheek.distance>=cap.distance && cheek.distance-cap.distance<.00002,'Loose crosspiece'+tag)
-    }
-    const x=head.position.x
-    // Check that the slider stays captured even while tipping out.
-    const overlap=Math.min(.118,x-.048)-Math.max(0,x-.154)
-    assert(x>=.16 && x<=.224001 && overlap>=.04799 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
-    if(frame>=1193){
-      const p=cup.worldToLocal(origin(balls[i]))
-      assert(p.length()<1e-6,'Ball off tee'+tag)
-      // Check actual support under the ball and along the inboard wall,
-      // independently of the rocker angle. Both shoulders are mirrored.
-      for(const tilt of [0,70*Math.PI/180]){
-        const dir=new three.Vector3(-Math.sin(tilt),-Math.cos(tilt),.00003).transformDirection(stay.matrixWorld)
-        const ray=new three.Raycaster(origin(balls[i]),dir,0,.22)
-        const sphere=ray.intersectObject(balls[i].children[0],false)[0]
-        const support=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
-        assert(sphere && support && support.distance>=sphere.distance && support.distance-sphere.distance<.0012,'Missing shoulder support at '+tilt+tag)
-      }
-      // The fixed crosspiece must reach the underside of the cup, on
-      // both sides of the journal and at the centre of the bearing land.
-      const upStop=new three.Vector3(0,1,0).transformDirection(heel.matrixWorld)
-      for(const z of [-.026,0,.026]){
-        const probe=new three.Raycaster(at(heel,.05,.039,z),upStop,0,.002)
-        const bar=probe.intersectObject(heel.children[0],false)[0]
-        const base=probe.intersectObject(bed,true).find(h=>h.object.isMesh)
-        assert(bar && base && base.distance>=bar.distance && base.distance-bar.distance<.0002,'Unsupported heel'+tag)
-      }
-      // Nine additional rays follow the tilted seat.
-      const down=new three.Vector3(0,-1,0).transformDirection(cup.matrixWorld)
-      for(let j=0;j<9;j++){
-        const r=j?.106:0,theta=j*Math.PI/4
-        const ray=new three.Raycaster(at(cup,r*Math.cos(theta)+.00001,0,r*Math.sin(theta)+.00001),down,0,.22)
-        const sphere=ray.intersectObject(balls[i].children[0],false)[0]
-        const seat=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
-        assert(sphere && seat && seat.distance>=sphere.distance && seat.distance-sphere.distance<.0012,'Unsupported ball'+tag)
-      }
-    }
-    const brace=stay.parent.getObjectByName('Clavicle brace')
-    const ram=brace.getObjectByName('Brace ram')
-    const tubes=ram.getObjectsByProperty('name','Brace stage')
-    const anchor=brace.getObjectByName('Brace anchor')
-    const journal=stay.getObjectByName('Brace journal')
-    assert.equal(tubes.length,6)
-    assert(origin(anchor).distanceTo(at(ram,0,0,-.0461))<1e-6,'Detached anchor'+tag)
-    for(const [j,tube] of tubes.entries()){
-      const z=tube.position.z
-      const step=j?z-tubes[j-1].position.z:0
-      assert(tube.scale.z===1 && tube.position.x===0 && tube.position.y===0 &&
-        (j?step>.004 && step<.429:z===0),'Brace stroke '+step+tag)
-    }
-    if(frame>=1193){
-      const tip=at(ram,0,0,tubes[5].position.z+.452+.0381)
-      assert(tip.distanceTo(origin(journal))<1e-6,'Detached brace journal'+tag)
+    assert(at(stages[5],0,0,.2301).distanceTo(at(cup,-.93,0,0))<1e-6,'Socket bell detached'+tag)
+    if(frame<738)continue
+    assert(origin(head).distanceTo(origin(cup))<1e-6,'Unseated humeral head'+tag)
+    // The normal passes through the shoulder centre. Offset probes from
+    // mesh seams so rotating the head cannot produce a false edge miss.
+    for(let j=0;j<liner.children.length;j++)for(const u of [.19,.51,.81])for(const v of [.27,.93]){
+      const a=start+2*Math.PI*j/count+gap+(2*Math.PI/count-2*gap)*u
+      const radius=j===count?.127*v:bore+(r-bore)*v
+      const dir=new three.Vector3(-Math.sqrt(.816**2-radius**2),radius*Math.sin(a),radius*Math.cos(a))
+        .transformDirection(cup.matrixWorld)
+      const ray=new three.Raycaster(origin(cup),dir,.81,.818)
+      const ball=ray.intersectObject(head.children[0],false)[0]
+      const socket=ray.intersectObject(liner.children[j],false)[0]
+      const d=socket?.distance-ball?.distance
+      assert(d>=0 && d<.002,'Seat clearance '+d+tag)
+      report.min=Math.min(report.min,d)
+      report.max=Math.max(report.max,d)
+      report.samples++
     }
   }
+}
+function checkSupports(frame,tag){
+  checkFlankMount(frame,tag)
+  checkGlenoid(frame,tag)
   for(const [i,guide] of guides.entries()){
     const spindle=spindles[Math.floor(i/2)]
     const last=guide.children.at(-1)
@@ -657,7 +612,7 @@ function checkHipAndDial(leg,frame,tag){
   assert(Math.abs(pointer.rotation.z-angle)<1e-6 && pointer.rotation.x===0 && pointer.rotation.y===0,'Incorrect elevation'+tag)
   assert.equal(dial.getObjectsByProperty('name','Elevation tick').length,13)
   assert.equal(pointer.getObjectByName('Shoulder seat lamp').material.emissiveIntensity>0,
-    frame>=1193,'Seat indicator'+tag)
+    frame>=738,'Seat indicator'+tag)
   // Trace the load path on actual mesh faces in fork coordinates.
   const station=pitch.getObjectByName('Femoral swivel housing')
   const rotor=leg.leg.getObjectByName('Femoral swivel')
@@ -924,4 +879,10 @@ for(const n of frames){
   for (const group of targets) scan(group,group,n,group.parent.name)
 }
 console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads, wrist teeth, '+sweep.length+' swept groups and '+pairs.length+' assembly pairs','crossings',against || '',count)
+if(process.env.SOCKET && report.samples){
+  const {r,bore,count,gap}=sockets[0].getObjectByName('Glenoid liner').userData.seat
+  const cap=r=>2*Math.PI*.816*(.816-Math.sqrt(.816**2-r*r))
+  const area=(cap(r)-cap(bore))*(1-count*gap/Math.PI)+(count===3?cap(.127):0)
+  console.log('Socket',process.env.SOCKET,{...report,area})
+}
 if (count) process.exitCode = 1

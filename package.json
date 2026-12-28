@@ -1,12 +1,13 @@
 {
   "name": "unicron-orbit",
-  "version": "52.26.0",
+  "version": "52.27.0",
   "private": true,
   "type": "module",
   "scripts": {
     "prebuild": "node tests/greave.mjs --quick",
     "build": "node build.mjs",
     "test": "node tests/all.mjs",
+    "test:shoulders": "node tests/shoulders.mjs",
     "inspect": "node tests/greave.mjs",
     "compare": "npm run build && node compare.mjs"
   },
