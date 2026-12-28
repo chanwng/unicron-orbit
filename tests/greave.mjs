@@ -110,7 +110,19 @@ const yokes=named('Outer yoke')
 assert.equal(yokes.length,2)
 const drives=named('Wrist drive')
 assert.equal(drives.length,2)
-assert.equal(named('Patella backlight').length,2)
+const lights=named('Patella backlight')
+assert.equal(lights.length,2)
+for(const lamp of lights){
+  const m=lamp.material, map=m.emissiveMap
+  assert(m.emissiveIntensity>=1 && map.generateMipmaps,'Dim shin grille')
+  for(let j=-2;j<=2;j++){
+    const k=4*(16*128+64+j*18)
+    assert(map.image.data[k+2]>=240 && map.image.data[k]<125 && map.image.data[k+1]>180,'Missing blue core')
+  }
+}
+const arcSockets=named('Arc socket'), arcTubes=named('Arc tube')
+assert.equal(arcSockets.length,12)
+const sidePanels=[4,2,1,3,5].map(j=>named('flank '+j)), returns=named('Hip return')
 const shoulderSkins=[1,2,3].flatMap(j=>named('shoulder '+j))
 assert.equal(shoulderSkins.length,6)
 assert.equal(saddles.length,8)
@@ -150,6 +162,10 @@ function checkSupports(frame,tag){
     const cup=head.getObjectByName('Open shoulder cup')
     assert.equal(guides.length,1)
     assert(cup && !stay.getObjectByName('Clavicle trunnion'),'Expected open cup'+tag)
+    const pivot=head.getObjectByName('Auxiliary rocker')
+    assert(cup.parent===pivot && origin(pivot).distanceTo(origin(head))<1e-6,'Unpinned rocker'+tag)
+    assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-.12001 && pivot.rotation.z<=0,'Rocker stop'+tag)
+    if(frame>=1168 && frame<=1472)assert(Math.abs(pivot.rotation.z)<1e-8,'Tilt under load'+tag)
     const x=head.position.x
     assert(x>=.224-1e-6 && x-.206<.182 && head.position.y===0 && head.position.z===0,'Detached shelf'+tag)
     if(frame>=1193 && frame<=1450){
@@ -246,6 +262,11 @@ function checkSupports(frame,tag){
     for(const {position:p} of mouths)
       assert(Math.abs(p.x)===.748 && Math.abs(p.y)===.728 && p.z===.0001,'Displaced wrist nozzle'+tag)
     const stroke=jaws[0].position.x*jaws[0].scale.x
+    const leaves=cuff.getObjectsByProperty('name','Wrist leaf')
+    assert.equal(leaves.length,6)
+    for(const [k,leaf] of leaves.entries()){
+      assert(Math.abs(leaf.position.y-[.311,.167,.024][k%3]*stroke/.339)<1e-6,'Wrist leaf travel'+tag)
+    }
     for(const j of jaws)assert(j.position.y===0 && j.position.z===.0721 && stroke===j.scale.x*j.position.x && stroke>=0 && stroke<=.339,'Wrist slide'+tag)
     if(frame<=(i?798:706))assert.equal(stroke,.339,'Early wrist clamp'+tag)
     if(frame>=(i?808:714)){
@@ -279,6 +300,27 @@ function checkSupports(frame,tag){
       assert(origin(hook).distanceTo(origin(seats[i]))<1e-6,'Wing unseated'+tag)
     else if(frame>=737 && frame<=engage)
       assert(origin(hook).distanceTo(origin(hubs[i]))<=1.54001,'Premature wing extension'+tag)
+  }
+  for(const [i,socket] of arcSockets.entries()){
+    const branch=socket.parent
+    const {count,seat,length,stop}=branch.userData.socket
+    const tubes=branch.getObjectsByProperty('name','Arc tube')
+    assert.equal(tubes.length,count)
+    assert(origin(socket).distanceTo(origin(seats[i>>1]))<1e-6,'Displaced arc socket'+tag)
+    let prev=seat
+    for(const tube of tubes){
+      const d=tube.position.z-prev
+      assert(d>=-1e-6 && d<length && tube.scale.z===1,'Arc sleeve overrun '+d+tag)
+      prev=tube.position.z
+    }
+    if(branch.userData.pin)assert(at(branch,0,0,prev+length+stop).distanceTo(origin(branch.userData.pin))<1e-6,'Arc pin'+tag)
+  }
+  if(frame===261)for(const side of [0,1])for(let i=0;i<5;i++){
+    const edge=(panel,k)=>panel.localToWorld(new three.Vector3().fromBufferAttribute(panel.geometry.attributes.position,k))
+    // Compare at the equator, halfway along each rim.
+    const a=edge(sidePanels[i][side],167)
+    const b=i<4?edge(sidePanels[i+1][side],147):edge(returns[side].children[1],66)
+    assert(a.distanceTo(b)<.034,'Open flank seam '+i+' '+a.distanceTo(b)+tag)
   }
   for(const {position:p} of sectors)
     assert(Math.abs(p.z-.1072)<1e-6 && p.x===p.y && p.x>=0 && p.x<=.32301,'Iris travel'+tag)
@@ -349,11 +391,14 @@ function connections(frame){
     if([261,401,1280].includes(frame)){
       const cast=mounts[i].parent.children.filter(o=>o.isMesh)
       const axis=new three.Vector3(0,0,-1).transformDirection(skin.matrixWorld)
-      for(const x of [5,10,15,20,22])for(const y of [5,10,15]){
+      // The original rounded barrel starts behind the free wrist end.
+      // Check the contour at the bearing lands and between the ribs.
+      for(const [x,profile] of [[10,[.093,.088,.089]],[14,[.075,.057,.055]],
+          [18,[.065,.042,.038]],[22,[.076,.048,.041]]])for(const y of [6,8,10,12,14]){
         const p=new three.Vector3().fromBufferAttribute(skin.geometry.attributes.position,525+y*25+x)
         const ray=new three.Raycaster(skin.localToWorld(p),axis,0,.1)
         const hit=ray.intersectObjects(cast,false)[0]
-        assert(hit && Math.abs(hit.distance-.068)<.002,'Gauntlet stand-off'+tag)
+        assert(hit && Math.abs(hit.distance-profile[2-Math.abs(10-y)/2])<.002,'Gauntlet stand-off'+tag)
       }
     }
     assert(relative.elements.every((v,j)=>Math.abs(v-gauntletFrames[i].elements[j])<1e-6),'Loose forearm armour'+tag)
@@ -657,6 +702,7 @@ for(const n of frames){
   if(!target){
     if(n===261 || n===808 || n===809 || n===883 || n===1012 || n===1490)
       for(const arm of wingArms)scan(arm,arm,n,'Wing joint')
+    if([261,808,809].includes(n))for(const tube of arcTubes)scan(tube,tube,n,'Arc sleeve')
     if(n<=336)for(const unit of opening)scan(unit,unit,n,unit.parent.name)
     for(const unit of tracked)scan(unit,unit,n,unit.parent.name)
     for(const pad of feet)scan(pad,pad,n,'Calf support')

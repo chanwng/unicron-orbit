@@ -45,6 +45,8 @@ export const separate = [
   ['Hip edge frame','Pitch race'], ['Hip edge frame','Femoral shell'],
   ['Pitch race','Outer bearing'], ['Dorsal socket','Docking collar'],
   ['Captured saddle','Shoulder T rail'],
+  ['Auxiliary rocker','Clavicle head'], ['Wrist iris','Wrist collar'],
+  ['Arc socket','Wing catch'], ['Arc tube','Wing catch'], ['Pauldron contact','Contact yoke'],
   ['Femoral shell','Knee vent'],
   ['Femoral shell','Shin clevis'],
   ['Knee guide','Knee vent'],
@@ -103,8 +105,8 @@ export const sweep = [
   'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Wrist drive','Fist','Calf spring bracket','Instep bracket',
-  'Yoke link','Outer yoke','Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
+  'Ring saddle','Arc socket','Yoke link','Outer yoke','Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
 ]
 
 // Adjacent folded faces have to clear each other before separating.
-export const openingSweep = ['chest • guided hinge','shin • guided hinge']
+export const openingSweep = ['chest • guided hinge','shin • guided hinge','flank • guided hinge']
