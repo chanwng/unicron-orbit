@@ -11,13 +11,24 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 @media(max-width:740px){header,footer{padding:5px}small{display:none}button,select{padding:5px}}
 </style>
 <header><b>UNICRON · 버전 비교</b><select aria-label="현재 버전"></select><button id="swap"></button><small>V 키로 전환 · 드래그로 회전 · 휠로 확대</small>
-<nav><button id="detail" aria-pressed="false">정강이 확대</button><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="517">등판</button><button data-n="518">무릎</button><button data-n="909">종아리 체결</button><button id="reset">시점 초기화</button></nav></header>
+<nav><select id="station" aria-label="검토 지점">
+<option value="">전체 장면</option>
+<option value="intro" data-frame="261">도입부 · 돌기</option>
+<option value="belt" data-frame="491">9.2초 · 탄띠</option>
+<option value="hip" data-frame="997">고관절 · 외회전</option>
+<option value="core" data-frame="1154">가슴 · 코어</option>
+<option value="shoulder" data-frame="1210">어깨 · 지지축</option>
+</select><button id="detail" aria-pressed="false">정강이 확대</button><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="517">등판</button><button data-n="518">무릎</button><button data-n="909">종아리 체결</button><button id="reset">시점 초기화</button></nav></header>
 <main></main>
 <footer><button id="play">합체 재생</button><button id="dock">겉판 체결 재생</button><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
 <script>
 const versions=__VERSIONS__, main=document.querySelector('main'),slider=document.querySelector('input')
 const params=new URLSearchParams(location.search)
 slider.value=params.get('frame')||518
+const station=document.querySelector('#station')
+station.value=params.get("view")||""
+if(station.selectedIndex<0)station.value=""
+if(!params.has("frame")&&station.value)slider.value=station.selectedOptions[0].dataset.frame
 let detail=params.get("view")==="shin"
 let yaw=0,pitch=0,zoom=1,scheduled=false
 const select=document.querySelector('select'),swap=document.querySelector('#swap')
@@ -58,7 +69,7 @@ function schedule(){
    const render=frames.get(active).contentWindow.renderComparison
    const output=document.querySelector('output')
    try{
-     output.textContent=render?.(n,yaw,pitch,zoom,detail)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
+     output.textContent=render?.(n,yaw,pitch,zoom,detail,station.value)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
    }catch{output.textContent='렌더링 오류'}
    for(const b of document.querySelectorAll('[data-n]'))b.classList.toggle('active',+b.dataset.n===n)
  })
@@ -68,7 +79,10 @@ slider.oninput=schedule
 document.querySelector('#prev').onclick=()=>seek(+slider.value-1)
 document.querySelector('#next').onclick=()=>seek(+slider.value+1)
 document.querySelector('#reset').onclick=()=>{yaw=pitch=0;zoom=1;schedule()}
-for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{if(b.dataset.n==='517' && detail)setDetail(false);seek(b.dataset.n)}
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{
+ if(station.value || b.dataset.n==='517')setDetail(false)
+ seek(b.dataset.n)
+}
 main.onpointerdown=e=>{e.preventDefault();main.setPointerCapture(e.pointerId)}
 main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.008;pitch+=e.movementY*.008;schedule()}}
 main.onwheel=e=>{e.preventDefault();zoom=Math.max(.16,Math.min(3,zoom*Math.exp(.001*e.deltaY)));schedule()}
@@ -80,6 +94,7 @@ function stopClip(){
  play.textContent='합체 재생';dock.textContent='겉판 체결 재생'
 }
 function setDetail(on){
+ station.value=""
  detail=on
  detailButton.classList.toggle('active',on)
  detailButton.setAttribute('aria-pressed',String(on))
@@ -107,6 +122,13 @@ play.onclick=()=>clip(play,340,565)
 dock.onclick=()=>clip(dock,800,930)
 slider.addEventListener('input',stopClip)
 for(const b of document.querySelectorAll('[data-n],#prev,#next'))b.addEventListener('click',stopClip)
-setDetail(detail)
+station.onchange=()=>{
+ stopClip()
+ const value=station.value
+ setDetail(false)
+ station.value=value
+ if(value)seek(station.selectedOptions[0].dataset.frame)
+}
+if(!station.value)setDetail(detail)
 activate(active)
 </script></html>

@@ -25,9 +25,29 @@ for(const tag of tags){
   }
   S.traverse(o=>{if(o.isLight)o.layers.enable(12)})
   closeCamera.layers.set(12)
-  window.renderComparison=(n,x,y,z,detail)=>{
+  const reviewCamera=C.clone()
+  const stations={
+    intro:[0,.65,4.47,3.72,0,-.32],
+    belt:[1.12,.22,.76,4.3,.70,-.12],
+    hip:[1.34,-1.11,.18,4.6,.44,-.15],
+    core:[0,2.14,1.61,4.06,.16,-.06],
+    shoulder:[2.7,2.06,-.65,7.6,2.52,-.39]
+  }
+  window.renderComparison=(n,x,y,z,detail,station)=>{
     delta=x; tilt=y; magnify=z; show(n)
-    if(detail){
+    if(stations[station]){
+      const [u,v,w,range,az,alt]=stations[station]
+      const focus=trunk.localToWorld(new V(u,v,w))
+      const rotation=trunk.getWorldQuaternion(new Q())
+      reviewCamera.aspect=C.aspect
+      reviewCamera.fov=36
+      reviewCamera.updateProjectionMatrix()
+      reviewCamera.position.set(0,0,range*z*Math.max(1,1.6/C.aspect))
+        .applyEuler(new T.Euler(alt+y,az+x,0,'YXZ')).applyQuaternion(rotation).add(focus)
+      reviewCamera.up.set(0,1,0).applyQuaternion(rotation)
+      reviewCamera.lookAt(focus)
+      print38(S,reviewCamera)
+    }else if(detail){
       const focus=detailShin.localToWorld(new V(0,-1.67,.12))
       const orientation=detailShin.getWorldQuaternion(new Q())
       const distance=6.8*z*Math.max(1,1.12/C.aspect)

@@ -5,7 +5,7 @@ Three.js로 행성에서 로봇으로 변형되는 과정을 재생한다. [위�
 ## 실행과 검사
 
 - [src/orbit.js](src/orbit.js)와 [src/index.html](src/index.html)을 수정한다. `dist/`는 빌드 결과다.
-- `npm ci`로 설치한다. `npm run build`는 주요 17프레임을 검사한 뒤 번들을 만든다.
+- `npm ci`로 설치한다. `npm run build`는 주요 31프레임을 검사한 뒤 번들을 만든다.
 - `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist`로 실행한다. 서버가 켜져 있으면 빌드 후 새로 고친다.
 - 기구나 동작을 바꾼 뒤 `npm test`를 실행한다. F261~1700을 검사한다. 수정 부품은 별도로 [부품 지정 검사](wiki/runbook.md)를 실행한다.
 - 표시 시간은 초당 25프레임이며 F261에서 시작한다. F331은 2.8초, F391은 5.2초, F518은 약 10.3초다.
