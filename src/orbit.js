@@ -5815,7 +5815,26 @@ for(let si=0;si<2;si++){
    neck.push(new T.Vector2(r,-Math.sqrt(.20965**2-r*r)))
  }
  obj(backing,new T.LatheGeometry(neck,48),D,0,0,0,0).rotation.z=-pi/2
- obj(stud,new T.SphereGeometry(.209,72,52),O,0,0,0,0)
+ // Machine the exposed, non-bearing face flat. The shoe, the backing
+ // and the upper retainer must all remain on the spherical land.
+ const faceNormal=new V(.36,.135,-.924).normalize()
+ const cutAngle=.802,land=.209*Math.cos(cutAngle)
+ const ballLand=obj(stud,new T.SphereGeometry(.209,96,56,0,2*pi,cutAngle,pi-cutAngle),0x37485e,0,0,0,0)
+ ballLand.quaternion.setFromUnitVectors(up,faceNormal)
+ const cheek=group(stud,'Shoulder end casting')
+ cheek.quaternion.setFromUnitVectors(zAxis,faceNormal)
+ disc(cheek,N,0,0,land+.001,.209*Math.sin(cutAngle),.002,96)
+ plate(cheek,D,0,0,land+.009,.244,.231,.014,.046)
+ plate(cheek,N,0,0,land+.019,.225,.211,.006,.04)
+ bearingRing(cheek,B,land+.022,.068,.091,.011,32)
+ bearingRing(cheek,O,land+.033,.071,.087,.005,32)
+ disc(cheek,K,0,0,land+.026,.0678,.008,32)
+ disc(cheek,B,0,0,land+.034,.054,.008,6)
+ disc(cheek,N,0,0,land+.040,.029,.004,6)
+ for(const x of [-1,1])for(const y of [-1,1]){
+   disc(cheek,G,x*.079,y*.073,land+.024,.011,.004,8)
+   disc(cheek,K,x*.079,y*.073,land+.027,.006,.002,6)
+ }
  // The secondary seat opens towards the arm. Short ways leave room
  // for the fork to slide inboard as the rocker tips outboard.
  const cant=26*pi/180, armLength=.288
@@ -5827,19 +5846,49 @@ for(let si=0;si<2;si++){
  const rail=group(stay,'Socket guide')
  box(rail,D,.059,-.047,0,.118,.018,.25)
  for(const z of [-.134,.134])box(rail,B,.059,0,z,.118,.078,.018)
- const cupProfile=[]
- for(let j=0;j<=24;j++){
-   const theta=.926*j/24
-   cupProfile.push(new T.Vector2(.20965*Math.sin(theta),-.20965*Math.cos(theta)))
+ // Split the socket into a fixed liner, a captured curved slide and a
+ // saddle. The undercut on each side keeps the slide from lifting out.
+ const bed=group(cradle,'Shoulder bearing bed')
+ const latch=group(cradle,'Shoulder keeper')
+ const deg=pi/180
+ const seatRadius=z=>Math.sqrt(.20975**2-z*z)
+ function arcBlock(parent,color,start,end,profile){
+  const pts=[],tri=[],steps=Math.ceil((end-start)/2),m=profile.length
+  for(let i=0;i<=steps;i++){
+   const a=(start+(end-start)*i/steps)*deg
+   for(let j=0;j<m;j++){
+    let [r,z]=profile[j]
+    if(r===null)r=.248/Math.max(.957,Math.cos(a))
+    pts.push([-r*Math.sin(a),-r*Math.cos(a),z])
+    const b=i*m+j,c=i*m+(j+1)%m
+    if(i)tri.push(b-m,c-m,c,b-m,c,b)
+   }
+  }
+  const cap=profile.map(([r,z])=>new T.Vector2(r??.248,z))
+  const last=steps*m
+  for(const [a,b,c] of T.ShapeUtils.triangulateShape(cap,[]))tri.push(a,b,c,last+c,last+b,last+a)
+  const shape=geo(pts,tri).toNonIndexed()
+  shape.computeVertexNormals()
+  return obj(parent,shape,color,0,0,0,36)
  }
- cupProfile.push(new T.Vector2(.184,-.126),new T.Vector2(.194,-.139),
-   new T.Vector2(.194,-.17),new T.Vector2(.154,-.214),
-   new T.Vector2(.063,-.248),new T.Vector2(0,-.248))
- obj(cradle,new T.LatheGeometry(cupProfile,72),B,0,0,0,0)
- const lip=group(cradle,'Cup rim')
- lip.rotation.x=pi/2
- bearingRing(lip,N,.139,.1941,.2,.031,72)
- bearingRing(lip,G,.148,.2001,.202,.009,72)
+ const faceRow=(a,b,n)=>Array.from({length:n+1},(_,j)=>{
+  const z=a+(b-a)*j/n
+  return [seatRadius(z),z]
+ })
+ arcBlock(bed,B,-49,49,[...faceRow(-.071,.071,16),[.215,.071],[.215,-.071]])
+ arcBlock(bed,N,-49,49,[[.2361,-.086],[.2361,-.069],[.2405,-.069],[.2405,.069],[.2361,.069],[.2361,.086],[.244,.086],[.242,.0678],[null,.035],[null,-.035],[.242,-.0678],[.244,-.086]])
+ for(const sign of [-1,1]){
+  const side=group(bed,'Keeper guide')
+  side.scale.z=sign
+  arcBlock(side,D,-49,49,[...faceRow(.071,.17,14),[.14,.17],[.19,.146],[.237,.096],[.244,.086],[.2229,.086],[.2229,.0712],[.215,.0712],[.215,.071]])
+ }
+ // A steel tongue carries a concave nose across the inboard pole.
+ arcBlock(latch,O,-51,59,[[.2153,-.071],[.2153,.071],[.223,.071],[.223,.0859],[.2357,.0859],[.2357,-.0859],[.223,-.0859],[.223,-.071]])
+ arcBlock(latch,B,49.2,59,[...faceRow(-.071,.071,16),[.2152,.071],[.2152,-.071]])
+ // An exposed indexing stripe and two bronze edge bands follow the shoe.
+ arcBlock(latch,N,-51,59,[[.23582,-.05],[.23582,.05],[.2385,.05],[.2385,-.05]])
+ for(const z of [-.063,.053])arcBlock(latch,G,-51,59,[[.23582,z],[.23582,z+.01],[.2385,z+.01],[.2385,z]])
+ for(let a=10;a<59;a+=7)arcBlock(latch,B,a,a+2,[[.2386,-.038],[.2386,.038],[.240,.038],[.240,-.038]])
  // The fork and rocker share a through-pin.
  plate(head,N,-.101,0,0,.106,.075,.246,.012)
  function lug(parent,z,depth,ear){
@@ -5868,6 +5917,7 @@ for(let si=0;si<2;si++){
    disc(head,N,0,0,sign*.126,.019,.004,6)
  }
  const resolveStay=()=>{
+   latch.rotation.z=-74*deg*(clampAt(1193,1209)-clampAt(1434,1450))
    const parked=1-clampAt(1158,1168)+clampAt(1472,1482)
    const deploy=clampAt(1177,1193)-clampAt(1450,1466)
    const angle=cant*deploy
@@ -5883,7 +5933,7 @@ for(let si=0;si<2;si++){
    const seat=clampAt(1182,1193)-clampAt(1450,1463)
    // Solve the hinge position from the rotated pivot-to-sphere offset.
    // The centre of the cup follows the ball through the loaded interval.
-   stay.position.y=2.54+lift*(ball.y-armLength*Math.cos(angle)-.115*(1-seat)-2.54)
+   stay.position.y=2.54+lift*(ball.y-armLength*Math.cos(angle)-(.115+.027*(clampAt(1168,1176)-clampAt(1179,1182)+clampAt(1462,1465)-clampAt(1467,1472)))*(1-seat)-2.54)
 
    head.position.x=.224+deploy*(ball.x-stay.position.x-.224)-armLength*Math.sin(angle)
  }

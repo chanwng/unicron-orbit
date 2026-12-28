@@ -185,6 +185,31 @@ function checkSupports(frame,tag){
     const cant=26*Math.PI/180
     assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-cant-1e-6 && pivot.rotation.z<=0,'Rocker stop'+tag)
     if(frame>=1193 && frame<=1450)assert(Math.abs(pivot.rotation.z+cant)<1e-8,'Shoulder seat not canted'+tag)
+    const keeper=cup.getObjectByName('Shoulder keeper')
+    const bed=cup.getObjectByName('Shoulder bearing bed')
+    const angle=-keeper.rotation.z
+    const limit=74*Math.PI/180
+    assert(keeper.parent===cup && keeper.position.length()===0 && keeper.rotation.x===0 &&
+      keeper.rotation.y===0 && angle>=0 && angle<=limit+1e-8,'Off keeper guide'+tag)
+    if(frame<=1193 || frame>=1450)assert(angle===0,'Keeper across entry'+tag)
+    const locked=frame>=1209 && frame<=1434
+    if(locked)assert(Math.abs(angle-limit)<1e-8,'Unlatched shoulder'+tag)
+    // Both flanges stay behind the radial lips throughout the stroke.
+    for(const sign of [-1,1]){
+      const dir=new three.Vector3(-Math.sin(.65),-Math.cos(.65),0).transformDirection(cup.matrixWorld)
+      const guide=new three.Raycaster(at(cup,0,0,sign*.079),dir,.23,.242)
+      const foot=guide.intersectObject(keeper,true).find(h=>h.object.isMesh)
+      const rail=guide.intersectObject(bed,true).find(h=>h.object.isMesh)
+      assert(rail && foot && rail.distance>=foot.distance && rail.distance-foot.distance<.0006,'Loose keeper'+tag)
+    }
+    if(locked)for(const z of [-.046,0,.046]){
+      const t=128*Math.PI/180
+      const dir=new three.Vector3(-Math.sin(t),-Math.cos(t),0).transformDirection(cup.matrixWorld)
+      const ray=new three.Raycaster(at(cup,0,0,z),dir,0,.22)
+      const sphere=ray.intersectObject(balls[i].children[0],false)[0]
+      const top=ray.intersectObject(keeper,true).find(h=>h.object.isMesh)
+      assert(top && sphere && top.distance>=sphere.distance && top.distance-sphere.distance<.0013,'Missing upper contact '+z+' '+sphere?.distance+' '+top?.distance+tag)
+    }
     const heel=head.getObjectByName('Shoulder heel stop')
     assert(heel && Math.abs(heel.rotation.z+cant)<1e-8 && heel.parent===head,'Missing fixed stop'+tag)
     if(frame===261)for(const side of [-1,1]){
@@ -207,7 +232,7 @@ function checkSupports(frame,tag){
         const dir=new three.Vector3(-Math.sin(tilt),-Math.cos(tilt),0).transformDirection(stay.matrixWorld)
         const ray=new three.Raycaster(origin(balls[i]),dir,0,.22)
         const sphere=ray.intersectObject(balls[i].children[0],false)[0]
-        const support=ray.intersectObject(cup.children[0],false)[0]
+        const support=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
         assert(sphere && support && support.distance>=sphere.distance && support.distance-sphere.distance<.0012,'Missing shoulder support at '+tilt+tag)
       }
       // The fixed crosspiece must reach the underside of the cup, on
@@ -216,7 +241,7 @@ function checkSupports(frame,tag){
       for(const z of [-.026,0,.026]){
         const probe=new three.Raycaster(at(heel,.05,.039,z),upStop,0,.002)
         const bar=probe.intersectObject(heel.children[0],false)[0]
-        const base=probe.intersectObject(cup.children[0],false)[0]
+        const base=probe.intersectObject(bed,true).find(h=>h.object.isMesh)
         assert(bar && base && base.distance>=bar.distance && base.distance-bar.distance<.0002,'Unsupported heel'+tag)
       }
       // Nine additional rays follow the tilted seat.
@@ -225,7 +250,7 @@ function checkSupports(frame,tag){
         const r=j?.106:0,theta=j*Math.PI/4
         const ray=new three.Raycaster(at(cup,r*Math.cos(theta),0,r*Math.sin(theta)),down,0,.22)
         const sphere=ray.intersectObject(balls[i].children[0],false)[0]
-        const seat=ray.intersectObject(cup.children[0],false)[0]
+        const seat=ray.intersectObject(bed,true).find(h=>h.object.isMesh)
         assert(sphere && seat && seat.distance>=sphere.distance && seat.distance-sphere.distance<.0012,'Unsupported ball'+tag)
       }
     }
