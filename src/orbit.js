@@ -290,7 +290,7 @@ for(let s of [-1,1]){
 
 const trunk=group(root,'Torso')
 
-let waist16=loft(trunk,A,[[-.225,.91,.49,.21],[.11,1.052,.526,.21],[.905,1.052,.526,.21],[1.046,.93,.49,.21]],20,.33)
+let waist16=loft(trunk,A,[[-.225,.91,.49,.21],[.11,1.052,.526,.21],[.905,1.052,.526,.21],[1.046,.93,.618,.162]],20,.33)
 const neck15=group(trunk,'Neck well'),doors15=[]
 
 plate(neck15,N,0,2.03,-1.608,3.22,1.866,.092,.12)
@@ -561,7 +561,7 @@ for(let s of [-1,1]){
 
  let apronSide=group(apron,'Waist skirt');apronSide.scale.x=s
 
- plate(apronSide,B,.966,-.371,-.244,.386,.609,.216,.075).rotation.y=.363
+ plate(apronSide,B,.868,-.371,-.162,.286,.609,.132,.075).rotation.y=.363
 
  for(let j=0;j<3;j++){
 
@@ -642,9 +642,42 @@ for(let s of [-1,1]){
    link.rotation.y=theta
    const radius=r+.237
    plate(link,0x532919,0,-.003,radius+.0082,.157,.229,.016,.008)
-   plate(link,j===1?A:O,0,-.003,radius+.03,.136,.194,.027,.012)
-   box(link,j===1?G:0xf29634,0,.032,radius+.048,.083,.031,.009)
-   box(link,N,0,-.074,radius+.048,.084,.012,.009)
+   const id=2*k+lane
+   const z=radius+.0163
+   // Upper intake, broad centre locking dogs, lower armoured returns.
+   // The trim stays inside the width of its individual travelling shoe.
+   if(j===2){
+     plate(link,N,0,-.003,z+.008,.148,.212,.016,.021)
+     for(let h=-1;h<=1;h++){
+       const slat=box(link,id===0?G:B,0,.054*h,z+.027,.125,.025,.018)
+       slat.rotation.x=-.27
+     }
+     box(link,O,0,-.098,z+.020,.085,.012,.008)
+   }else if(j===1){
+     const main=id===0||id===3
+     plate(link,main?N:A,0,-.003,z+.012,.151,.232,.024,.022)
+     if(main){
+       disc(link,B,0,0,z+.031,.073,.014,12)
+       disc(link,N,0,0,z+.046,.057,.016,12)
+       disc(link,G,0,0,z+.059,.035,.010,6)
+       for(const h of [-1,1])box(link,W,0,.092*h,z+.029,.061,.013,.01)
+     }else{
+       plate(link,id===1||id===4?O:0xf3932a,0,-.003,z+.032,.148,.189,.016,.02)
+       box(link,N,0,-.006,z+.046,.147,.046,.012)
+       box(link,G,0,-.006,z+.056,.146,.009,.008)
+     }
+   }else{
+     plate(link,D,0,-.003,z+.009,.152,.209,.018,.017)
+     plate(link,id%3===0?A:O,0,.016,z+.026,.145,.149,.016,.024)
+     box(link,B,0,-.08,z+.026,.105,.016,.016)
+     if(id%3===0){
+       for(let h of [-1,0,1])box(link,K,h*.036,.016,z+.038,.014,.084,.008)
+     }else{
+       box(link,0xffba50,0,.055,z+.039,.094,.011,.01)
+       disc(link,N,0,-.017,z+.04,.021,.012,8)
+     }
+   }
+
  }
  // The two lips engage a captive travelling rail behind the slats.
  for(const h of [-1,1])arc11(leaf,r+.1948,h*.181,.026,a,a+.1778,N,.015)
@@ -690,7 +723,11 @@ for(let s of [-1,1]){
 
  let block=group(bank,'Chest slide',.243,1.27+j*.341,1.59);abRig.parent.add(block);block.scale.x=s;block.position.y=1.27+j*.341;block.userData.side=s
 
- plate(block,0x622e24,0,0,-.023,.47,.313,.088,.046)
+ plate(block,0x622e24,-.0185,0,-.023,.433,.313,.088,.041)
+ // A hollow knuckle captures the vertical hinge pin on each row.
+ const knuckle=group(block,'Chest knuckle',.223,0,0)
+ knuckle.rotation.x=-pi/2
+ bearingRing(knuckle,D,-.096,.017,.025,.192,20)
 
  function vane31(cl,pts,z,t){
 
@@ -700,7 +737,7 @@ for(let s of [-1,1]){
 
  }
 
- vane31([0xe36310,0xfd8c16,0xffb233][j],[[-.226,-.133],[-.14,-.147],[.23,-.047],[.23,.092],[.174,.146],[-.22,.084]],.021,.057)
+ vane31([0xe36310,0xfd8c16,0xffb233][j],[[-.226,-.133],[-.14,-.147],[.196,-.047],[.196,.092],[.174,.146],[-.22,.084]],.021,.057)
 
  vane31(0xffb444,[[-.214,.078],[.17,.144],[.208,.114],[.134,.105],[-.214,.052]],.078,.016)
 
@@ -720,7 +757,7 @@ for(let s of [-1,1]){
 
  box(block,0xfec35c,-.182,-.011,.124,.025,.064,.009)
 
- disc(block,D,.193,-.095,.034,.025,.016,8)
+ disc(block,D,.168,-.095,.034,.025,.016,8)
 
   ribs10.push({block,j})
 
@@ -750,7 +787,10 @@ function abdomen10(n){
 
  let drift=keyed(n,[[1008,-.226],[1014,-.167],[1020,-.108],[1026,0],[1032,.068],[1035,.115],[1041,.212],[1047,.351],[1050,.432],[1056,.587],[1059,.664],[1094,.664],[1108,.676]])
 
- apron.position.z=1.391+.041*store49+.426*(wide-exit)
+ // Mechanical stop at the back of the shield. Both guides stay engaged.
+ apron.position.z=1.625+.014*store49+.426*(wide-exit)
+ const extension=(apron.position.z-.208)*abRig.scale.z-1.015-.1042
+ for(const [tube,i] of apronTubes)tube.position.z=i*extension/4
 
  apron.rotation.x=0
  apron.position.y=-.151-(.035+drift*.115)*wide-.016*exit
@@ -773,17 +813,15 @@ function abdomen10(n){
 
  if(block){
 
- let u=clampAt(1145+j*2,1157+j*2)-clampAt(1164+j*2,1180+j)
-
- let door21=clampAt(735+4*j,769+4*j)-(j===2?0:clampAt(1167+j*2,1190+j*2))
+ let door21=clampAt(735+4*j,769+4*j)-clampAt(1167+j*2,1190+j*2)
 
  let angle21=door21*1.56
 
  block.rotation.y=block.userData.side*angle21
 
- block.position.x=block.userData.side*(.501-.252*Math.cos(angle21))
+ block.position.x=block.userData.side*(.472-.223*Math.cos(angle21))
 
- block.position.z=1.774+.252*Math.sin(angle21)
+ block.position.z=1.774+.223*Math.sin(angle21)
 
  }}
 
@@ -795,7 +833,7 @@ bulk52.name='Upper bulkhead'
 
 for(let t of [-1,1]){
 
- rod(trunk,D,[t*.501,1.071,1.774],[t*.501,2.122,1.774],.027,.027,12)
+ rod(trunk,D,[t*.472,1.071,1.774],[t*.472,2.122,1.774],.016,.016,12)
 
 }
 
@@ -803,11 +841,27 @@ let pelvis15=group(trunk,"Pelvis");pelvis15.scale.set(.84,1,.86)
 
 loft(pelvis15,B,[[-1.36,.37,.761],[-1.018,.37,.832],[-.617,.37,1.028],[-.046,.37,1.006]],20,.68)
 loft(pelvis15,W,[[-.686,.354,.092,.67],[-.182,.36,.106,.70],[-.053,.37,.11,.735]],20,.64)
-loft(trunk,D,[[-1.614,.288,.473,.459],[-1.258,.468,.656,.538],[-.193,.538,.684,.509],[-.013,.554,.676,.46]],10,.39)
+loft(trunk,D,[[-1.614,.288,.473,.459],[-1.258,.468,.545,.427],[-.193,.538,.575,.400],[-.013,.554,.676,.46]],10,.39)
 
-plate(trunk,N,0,-.902,1.214,.61,.292,.079,.051);plate(trunk,B,0,-.881,1.258,.431,.151,.036,.024)
-
-plate(trunk,N,0,-1.269,1.141,.228,.424,.041).rotation.x=-.268
+// Match the sloping front facet of the pelvis with a flat-ended mounting block.
+const apronBase=group(trunk,'Apron guide')
+const apronTubes=[]
+const facet=Math.cos(pi/10)**.39
+const faceZ=y=>.400+.575*facet+((-.193-y)/1.065)*(.027-.030*facet)
+const foot13=new T.Shape()
+foot13.moveTo(-faceZ(-1.02)-.0001,-1.02)
+foot13.lineTo(-faceZ(-.79)-.0001,-.79)
+foot13.lineTo(-1.0149,-.79);foot13.lineTo(-1.0149,-1.02);foot13.closePath()
+obj(apronBase,new T.ExtrudeGeometry(foot13,{depth:.28,bevelEnabled:false}),N,-.14,0,0,24).rotation.y=pi/2
+for(const sign of [-1,1]){
+ const guide=group(apronBase,'Apron cylinder',sign*.071,-.905,1.015)
+ for(let i=0;i<5;i++){
+   const tube=group(guide,'Apron barrel')
+   const r=.067-.009*i
+   bearingRing(tube,i===4?G:i%2?B:D,0,r-.007,r,.104,16)
+   apronTubes.push([tube,i])
+ }
+}
 
 for(let s of [-1,1]){
 
@@ -1214,9 +1268,25 @@ for(let sign of [-1,1]){
   }
   const web=group(wing,'Greave side plate',0,0,-.319)
   web.rotation.y=s*pi/2
-  plate(web,D,0,0,-.014,.54,1.976,.064,.06)
-  plate(web,N,0,-.035,.024,.411,1.59,.012,.05)
-  for(let i=-1;i<=1;i++)plate(web,B,0,i*.46,.034,.37,.385,.008,.039)
+  // Flanged inspection opening between the two uncut transverse spars.
+  function rim(color,z,depth,w,h,u,v){
+   const shape=new T.Shape(),hole=new T.Path()
+   for(const [path,a,b] of [[shape,w/2,h/2],[hole,u/2,v/2]]){
+     const c=.046
+     path.moveTo(-a+c,-b);path.lineTo(a-c,-b);path.lineTo(a,-b+c)
+     path.lineTo(a,b-c);path.lineTo(a-c,b);path.lineTo(-a+c,b)
+     path.lineTo(-a,b-c);path.lineTo(-a,-b+c);path.closePath()
+   }
+   shape.holes.push(hole)
+   obj(web,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),color,0,0,z,25)
+  }
+  rim(D,-.046,.064,.54,1.976,.432,1.156)
+  rim(N,.018,.018,.501,1.524,.419,1.134)
+  for(const k of [-1,1]){
+    plate(web,B,0,k*.658,.041,.366,.112,.01,.016)
+    for(const i of [-1,1])disc(web,G,.136*i,k*.658,.05,.022,.008,8)
+    box(web,O,k*.228,0,.041,.016,.897,.01)
+  }
   for(const h of [-.65,.65]){
     box(web,B,0,h,-.061,.555,.093,.03)
     box(web,N,0,h,-.0768,.534,.043,.0016)
@@ -1487,6 +1557,20 @@ let deck16=group(vault16,'Service floor',0,1.303,-.729);deck16.rotation.x=-pi/2
 
 decorate16(plate(deck16,D,0,0,0,2.924,1.572,.064,.133),0x465c71,0)
 
+// The old deck ended 0.032 past the pivot centre. Carry the full
+// front half of the upper flange on a keyed extension of that deck.
+const toe13=group(vault16,'Waist bolster',0,1.303,.0571)
+toe13.rotation.x=-pi/2
+const apron13=new T.Shape()
+apron13.moveTo(-.607,0);apron13.lineTo(-.501,-.221)
+apron13.lineTo(-.32,-.397);apron13.lineTo(-.15,-.454)
+apron13.lineTo(.15,-.454);apron13.lineTo(.32,-.397)
+apron13.lineTo(.501,-.221);apron13.lineTo(.607,0);apron13.closePath()
+obj(toe13,new T.ExtrudeGeometry(apron13,{depth:.0638,bevelEnabled:false}),D,0,0,-.0319,24)
+for(const s of [-1,1]){
+ disc(toe13,B,s*.402,-.152,.041,.052,.018,16)
+ disc(toe13,G,s*.402,-.152,.058,.033,.016,6)
+}
 for(let s of [-1,1]){
 
  let rail=group(deck16,'Reel bed');rail.scale.x=s
@@ -2118,6 +2202,158 @@ for(const s of [-1,1]){
  for(let k=-2;k<=2;k++)plate(core,k===0?O:B,s*.302,k*.058,.023,.118,.035,.016,.008)
  for(let k of [-1,1])disc(core,G,s*.29,k*.165,.019,.012,.008,8)
 }
+function shieldLinkage(parent){
+ const rig=group(parent,'Shield linkage')
+ const step=.818,arms=[]
+ for(let i=0;i<6;i++){
+   const arm=group(rig,'Shield lever')
+   const z=i%2?.027:-.027
+   const path=new T.Shape()
+   const left=i===0?.114:0,right=i===5?step-.114:step
+   path.moveTo(left,-.057);path.lineTo(right,-.057)
+   if(i===5)path.lineTo(right,.057)
+   else path.absarc(right,0,.057,-pi/2,pi/2,false)
+   path.lineTo(left,.057)
+   if(i)path.absarc(0,0,.057,pi/2,1.5*pi,false)
+   path.closePath()
+   if(!i||i===5){
+     const socket=group(arm,'Shield socket',i?step:0,0,0)
+     socket.rotation.z=i?pi/2:-pi/2
+     const profile=[]
+     for(let j=0;j<=8;j++){
+       let a=j*.069
+       profile.push(new T.Vector2(.08255*Math.sin(a),.08255*Math.cos(a)))
+     }
+     profile.push(new T.Vector2(.063,.098),new T.Vector2(.079,.1139),new T.Vector2(0,.1139))
+     obj(socket,new T.LatheGeometry(profile,24),O,0,0,0,26)
+   }
+   for(const x of [0,step]){
+     if((!i&&!x)||(i===5&&x))continue
+     const hole=new T.Path()
+     hole.absarc(x,0,.031,0,pi*2,true);path.holes.push(hole)
+   }
+   obj(arm,new T.ExtrudeGeometry(path,{depth:.05,curveSegments:8,bevelEnabled:false}),i%2?D:B,0,0,z-.025,26)
+   const face=i%2?1:-1
+   plate(arm,N,.409,0,.056*face,.544,.081,.008,.018)
+   box(arm,i%2?O:G,.39,0,.063*face,.436,.022,.006)
+   if(i){
+     const stud=group(arm,'Shield pin')
+     disc(stud,N,0,0,0,.029,.106,16)
+     for(const k of [-1,1]){
+       disc(stud,O,0,0,k*.06,.052,.014,16)
+       disc(stud,G,0,0,k*.072,.034,.01,6)
+     }
+   }
+   arms.push(arm)
+ }
+ return (a,b,normal,angle)=>{
+   const axis=b.clone().sub(a)
+   const spacing=axis.length()/3
+   axis.normalize()
+   const off=normal.clone().projectOnPlane(axis).normalize().applyAxisAngle(axis,angle)
+   const across=axis.clone().cross(off)
+   rig.position.copy(a)
+   rig.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(axis,off,across))
+   const bow=Math.min(.24-.42*(clampAt(364,375)-clampAt(382,395)),.35*Math.sqrt(4*step*step-spacing*spacing))
+   for(let i=0;i<3;i++){
+     const y=i?bow:0,h=(i===0?bow:i===1?0:-bow)
+     const length=Math.hypot(spacing,h)
+     const pitch=Math.atan2(h,spacing),elbow=Math.acos(length/(2*step))
+     const first=arms[2*i],second=arms[2*i+1]
+     first.position.set(i*spacing,y,0)
+     first.rotation.z=pitch+elbow
+     second.position.set(i*spacing+step*Math.cos(pitch+elbow),y+step*Math.sin(pitch+elbow),0)
+     second.rotation.z=pitch-elbow
+   }
+ }
+}
+
+// Two swing eyes on transverse pins. The damper runs down its local +Z.
+// Only the spring wire changes shape. The piston slides inside an open bore.
+function calfDamper(shin,boot,s){
+ const x=s*.304
+ const upper=group(shin,'Calf spring bracket',x,-.885,.212)
+ const lower=group(boot,'Instep bracket',x,.391,.316)
+ plate(upper,N,0,0,-.5019,.343,.234,.04,.04)
+ plate(lower,N,0,-.1579,.102,.343,.04,.317,.018)
+ for(const mount of [upper,lower]){
+   const top=mount===upper
+   const pin=group(mount,'Damper pin')
+   rod(pin,B,[-.151,0,0],[.151,0,0],.044,.044,20)
+   for(const k of [-1,1]){
+     const cheek=group(mount,'Damper ear',k*.116,0,0)
+     cheek.rotation.y=pi/2
+     if(top)cheek.rotateZ(pi/2)
+     const edge=top?-.4818:-.1378
+     const shape=new T.Shape()
+     shape.moveTo(-.09,edge);shape.lineTo(.09,edge)
+     shape.lineTo(.09,0);shape.absarc(0,0,.09,0,pi,false);shape.closePath()
+     const bore=new T.Path()
+     bore.absarc(0,0,.046,0,2*pi,true);shape.holes.push(bore)
+     obj(cheek,new T.ExtrudeGeometry(shape,{depth:.062,bevelEnabled:false,curveSegments:10}),D,0,0,-.031,25)
+     rod(pin,O,[k*.151,0,0],[k*.17,0,0],.067,.067,12)
+     rod(pin,G,[k*.17,0,0],[k*.177,0,0],.039,.039,6)
+   }
+ }
+ const shock=group(upper,'Ankle damper')
+ const piston=group(shock,'Damper piston')
+ for(const end of [shock,piston]){
+   const eye=group(end,'Damper eye')
+   eye.rotation.y=pi/2
+   const path=new T.Shape(),hole=new T.Path()
+   const dir=end===shock?-1:1
+   path.moveTo(dir*.099,-.074);path.lineTo(dir*.099,.074)
+   path.lineTo(0,.074);path.absarc(0,0,.074,pi/2,3*pi/2,dir===-1)
+   path.closePath()
+   hole.absarc(0,0,.046,0,2*pi,dir!==-1);path.holes.push(hole)
+   obj(eye,new T.ExtrudeGeometry(path,{depth:.164,curveSegments:10,bevelEnabled:false}),B,0,0,-.082,24)
+ }
+ disc(shock,D,0,0,.151,.073,.1036,20)
+ disc(shock,A,0,0,.229,.14,.052,24)
+ disc(shock,N,0,0,.29,.21,.07,28)
+ disc(shock,G,0,0,.336,.207,.022,28)
+ bearingRing(shock,D,.347,.062,.103,.936,24)
+ bearingRing(shock,B,1.283,.062,.113,.075,24)
+ bearingRing(shock,O,1.358,.062,.099,.037,24)
+ disc(piston,D,0,0,-.171,.073,.1436,20)
+ disc(piston,A,0,0,-.268,.137,.05,24)
+ disc(piston,N,0,0,-.319,.21,.052,28)
+ disc(piston,G,0,0,-.356,.207,.022,28)
+ disc(piston,H,0,0,-.889,.056,1.044,20)
+ const turns=10,steps=turns*20,around=8,wire=.031
+ const pos=new T.BufferAttribute(new Float32Array((steps+1)*around*3),3)
+ const indices=[]
+ for(let i=0;i<steps;i++)for(let k=0;k<around;k++){
+   const a=i*around+k,b=i*around+(k+1)%around
+   indices.push(a,a+around,b,b,a+around,b+around)
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',pos);geometry.setIndex(indices)
+ const spring=obj(shock,geometry,0xff892c,0,0,0,0)
+ spring.name='Compression spring'
+ let last
+ return ()=>{
+   const delta=lower.position.clone().applyQuaternion(boot.quaternion).add(boot.position).sub(upper.position)
+   shock.rotation.x=Math.atan2(-delta.y,delta.z)
+   const span=piston.position.z=delta.length()
+   if(span===last)return
+   last=span
+   // Keep the wire gauge and centreline length as the pitch changes.
+   const travel=span-.7144-2*wire
+   const radius=Math.sqrt(10.2**2-travel**2)/(2*pi*turns)
+   for(let i=0;i<=steps;i++){
+     const t=i/steps,theta=t*turns*2*pi
+     for(let k=0;k<around;k++){
+       const a=k*2*pi/around,r=radius+wire*Math.cos(a)
+       pos.setXYZ(i*around+k,r*Math.cos(theta),r*Math.sin(theta),.3472+wire+travel*t+wire*Math.sin(a))
+     }
+   }
+   pos.needsUpdate=true
+   geometry.computeVertexNormals()
+   geometry.computeBoundingBox();geometry.computeBoundingSphere()
+ }
+}
+
 function bearingRing(parent,color,z,inner,outer,depth,segments=48){
  const hoop=new T.Shape(),bore=new T.Path()
  hoop.absarc(0,0,outer,0,2*pi,false)
@@ -2791,7 +3027,9 @@ let spread47=.68*(1-j)*(1-clampAt(668,783))
  boss.position.copy(dock)
  // Keep the third spar captured. Disengage only the upper two forks,
  // shorten along their own axes and return to the same keyed seats.
- const free49=j===2?0:clampAt(686,737)-clampAt(822,883)
+ // Keep both released arms parked until the arc actually arrives.
+ const engage=j===0?969:985
+ const free49=j===2?0:clampAt(686,737)-clampAt(engage,engage+27)
  const span49=foot11.distanceTo(dock)
  dock.lerp(foot11,free49*Math.max(0,1-1.54/span49))
  catch49.position.copy(dock)
@@ -3311,69 +3549,16 @@ for(let [si,r] of rigs.entries()){
  }
 
  }
- let link19=kind==='shoulder'?telescope(side,'Humeral support',32,.245,.086,N,B):null
-
- let knuckle19,socket20,hub20
-
+ const link19=kind==='shoulder'?shieldLinkage(side):null
+ let hub20
  if(link19){
-
- knuckle19=group(side,'Shoulder rocker')
-
- rod(knuckle19,N,[-.2,0,0],[.2,0,0],.193,.193,24)
-
- for(let z of [-.145,.145])rod(knuckle19,O,[z-.019,0,0],[z+.019,0,0],.207,.207,24)
-
- for(let t of [-1,1]){
-
- let bearing=group(knuckle19,'Bearing end',.2*t,0,0);bearing.rotation.y=t*pi/2
-
- disc(bearing,D,0,0,.007,.167,.014,12)
-
- disc(bearing,0xc67234,0,0,.021,.129,.014,12)
-
- disc(bearing,N,0,0,.033,.088,.01,8)
-
- disc(bearing,G,0,0,.043,.045,.01,6)
-
- }
-
- 
-
- // The turntable supplies yaw. The ram eye pitches about the transverse pin.
- socket20=group(side,'Shoulder rod eye')
- obj(socket20,new T.SphereGeometry(.104,24,16),D,0,0,0,0)
- rod(socket20,O,[0,.095,0],[0,.133,0],.092,.102,16)
- rod(socket20,N,[0,.133,0],[0,.19,0],.105,.104,16)
  hub20=group(carriage,'Shield clevis',0,bearing.y,-.676)
-
- rod(hub20,N,[-.346,0,0],[.346,0,0],.132,.132,16)
-
- for(let t of [-1,1]){
-
- let cheek=group(hub20,'Fork',t*.254,0,0)
-
- plate(cheek,D,0,0,.171,.14,.305,.342,.034)
-
- rod(cheek,B,[-.07,0,0],[.07,0,0],.183,.183,16)
-
- let cap=group(cheek,'Bearing cover',t*.071,0,0)
-
- cap.rotation.y=t*pi/2
-
- disc(cap,N,0,0,.012,.151,.024,16)
-
- disc(cap,0xce7438,0,0,.031,.118,.014,12)
-
- disc(cap,G,0,0,.047,.066,.018,6)
-
- plate(cheek,0xc47032,0,-.155,.188,.097,.018,.202,.007)
-
- }
-
- // Turn the shield fork around its deck normal before the pin pitches.
- disc(carriage,D,0,bearing.y,-.343,.292,.035,24)
- disc(carriage,O,0,bearing.y,-.365,.252,.009,24)
- disc(hub20,N,0,0,.29,.273,.032,24)
+ obj(hub20,new T.SphereGeometry(.082,24,16),B,0,0,0,0)
+ disc(hub20,D,0,0,.166,.041,.17,16)
+ disc(hub20,O,0,0,.262,.13,.022,20)
+ disc(hub20,N,0,0,.304,.172,.062,24)
+ // A narrow land bears on the transverse shaft clear of the folded ribs.
+ box(hub20,D,0,0,.3424,.305,.047,.0148)
  let cradle=group(carriage,'Hinge shoe',0,bearing.y,bearing.z+.069)
 
  plate(cradle,D,0,0,0,.749,.254,.103,.05)
@@ -3388,7 +3573,7 @@ for(let [si,r] of rigs.entries()){
 
  }
 
- let rail=['flank','hip','calf','collar','sole','chest','shin'].includes(kind)?()=>{}:kind==='shoulder'?telescope(side,'Return link',8,.294,.079,N,D):kind=='wrist'?()=>{}:telescope(side,kind+' slide',kind==='sole'?(Math.abs(c)<1?29:23):kind==='collar'?34:20,kind==='sole'?.193:kind==='collar'?.291:.58,kind==='sole'?.107:kind==='collar'?.109:kind==='chest'?.323:.204,N,B)
+ let rail=['flank','hip','calf','collar','sole','chest','shin'].includes(kind)?()=>{}:kind==='shoulder'?null:kind=='wrist'?()=>{}:telescope(side,kind+' slide',kind==='sole'?(Math.abs(c)<1?29:23):kind==='collar'?34:20,kind==='sole'?.193:kind==='collar'?.291:.58,kind==='sole'?.107:kind==='collar'?.109:kind==='chest'?.323:.204,N,B)
 
  const rotationAxis=up.clone().applyQuaternion(from.clone().invert())
 
@@ -3680,12 +3865,46 @@ if(rim40){
  for(let y of [-.18,.174])patch40(.006,.354,y,y+.005,4.464,0xffb342)
 }else{
  let r40=4.422-.0017*i
+ if(!cover){
  patch40(lt-.008,rt+.008,lo-.008,lo+.019,r40,shade)
  patch40(lt-.008,rt+.008,hi-.019,hi+.008,r40,shade)
  for(let x of [lt,rt])patch40(x-.013,x+.013,lo+.019,hi-.019,r40,shade)
- if(cover){
- patch40(rt-.012,1.948,-.19,.19,4.404,0x68361d)
- patch40(rt,1.936,-.185,.185,4.472,paints[key29],true)
+ }else{
+ trim.name='Hip edge frame'
+ patch40(rt+.016,1.934,-.174,.174,4.404,0x68361d)
+ patch40(rt+.016,1.934,-.174,.174,4.472,paints[key29],true)
+ // Pivot at the outboard seam, not at the centre of the planet.
+ const skins=trim.children.slice(-2)
+ const lip=group(trim,'Hip return',.556,0,4.363)
+ for(const strip of skins){
+   lip.add(strip)
+   strip.position.copy(lip.position).negate()
+ }
+ // Join both curved skins at the cut edge. The two hinge leaves meet
+ // that edge and the carrier along their actual radial planes.
+ const seam=[],faces=[]
+ const stride=Math.ceil((1.934-rt-.016)*32)+1
+ for(let row=0;row<skins[0].geometry.attributes.position.count/stride;row++){
+   for(const mesh of skins)seam.push(new V().fromBufferAttribute(mesh.geometry.attributes.position,row*stride).sub(lip.position).toArray())
+   const k=row*2
+   if(k)faces.push(k-2,k-1,k,k,k-1,k+1)
+ }
+ obj(lip,geo(seam,faces),D,0,0,0,0)
+ const axis=group(trim,'Hip rim pin',.556,0,4.363)
+ rod(axis,B,[0,-.34,0],[0,.34,0],.014,.014,16)
+ for(const h of [-.24,0,.24]){
+   for(const moving of [false,true]){
+     const angle=moving?span/2+.016:span/2-.0021
+     const edge=z=>(4.363+z)*Math.tan(angle)-.556+(moving?-.0001:.0001)
+     const shape=new T.Shape(),hole=new T.Path()
+     const low=moving?-.003:-.026,high=moving?.021:-.001
+     shape.moveTo(edge(low),low);shape.lineTo(edge(high),high)
+     shape.lineTo(0,.022);shape.absarc(0,0,.022,pi/2,-pi/2,!moving)
+     shape.closePath()
+     hole.absarc(0,0,.0145,0,2*pi,moving);shape.holes.push(hole)
+     obj(moving?lip:axis,new T.ExtrudeGeometry(shape,{depth:.071,bevelEnabled:false}),moving?O:D,0,h+(moving?.072:0),0,24).rotation.x=pi/2
+   }
+ }
  }
 }
 sectors.push({m,angle,R,trim,cover,rim40})
@@ -4085,6 +4304,7 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  if(kind=='hip')pivot.addScaledVector(zAxis.clone().applyQuaternion(direction),.43*(clampAt(352,373)-clampAt(414,442)))
 
+ if(kind==='flank')pivot.x+=1.45*(clampAt(590,629)-clampAt(659,696))
  if(kind=='hip')pivot.x+=.405*(clampAt(580,610)-clampAt(637,675))
 
  if(label==='sole2')pivot.z-=1.06*(clampAt(337,361)-clampAt(559,624))+.69*(clampAt(478,499)-clampAt(520,549))+1.26*(clampAt(562,585)-clampAt(607,637));if(label==='sole2')pivot.x+=.657*(clampAt(522,552)-clampAt(598,651))
@@ -4140,10 +4360,11 @@ if(['flank','hip','collar','sole'].includes(kind)){
  trim.position.set(0,0,R-4.48)
  if(rim40)trim.position.set(.038,-.03,-.14)
  for(let part of trim.children){
- if(part.userData.slide)part.position.copy(part.userData.slide).multiplyScalar(clampAt(.12,.94,retract))
- else if(cover)part.quaternion.setFromAxisAngle(rotationAxis,-.33*clampAt(.18,.94,retract))
+ if(part.userData.slide)part.position.copy(part.userData.slide).multiplyScalar(cover?0:clampAt(.12,.94,retract))
+ else if(part.name==='Hip return')part.rotation.y=-.59*clampAt(365,433,shellFrame52)
  }
- trim.position.z-=(cover?.24:rim40?.13:.09)*retract
+ if(cover)trim.position.z+=.067
+ else trim.position.z-=(rim40?.13:.09)*retract
  }
 
  if(kind!=='hip'||m!==sectors[3].m)m.position.set(0,0,-rad)
@@ -4240,34 +4461,13 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  bend.copy(side.worldToLocal(r.fixed31.parent.localToWorld(local31)))
 
- knuckle19.position.copy(bend)
-
- knuckle19.quaternion.copy(direction)
-
- let goal31=r.fixed31.worldToLocal(side.localToWorld(bend.clone()))
-
+ const goal31=r.fixed31.worldToLocal(side.localToWorld(bend.clone()))
  r.shoe31.rotation.z=Math.atan2(goal31.y,goal31.x)
-
  behind.copy(side.worldToLocal(r.tip31.getWorldPosition(new V())))
-
- link19(behind,bend)
-
- let axis=bend.clone().sub(behind)
-
- socket20.position.copy(behind)
-
- socket20.quaternion.setFromUnitVectors(up,axis.normalize())
-
- let fork=hub20.position.clone().applyQuaternion(direction).add(carriage.position)
-
- let axle31=axis.clone().cross(fork.clone().sub(bend))
-
- if(axle31.lengthSq()>1e-8)knuckle19.quaternion.setFromUnitVectors(xAxis,axle31.normalize())
-
- const localRod54=bend.clone().sub(fork).applyQuaternion(direction.clone().invert())
- hub20.rotation.z=Math.atan2(-localRod54.x,localRod54.y)
- rail(bend,fork)
-
+ const fork=hub20.position.clone().applyQuaternion(direction).add(carriage.position)
+ const normal=bend.clone().sub(behind)
+ const bank=keyed(shellFrame52,[[261,.89],[331,.89],[339,.38],[343,-.19],[349,-.46],[358,-.39],[369,0],[375,.37],[379,.18],[382,-.17],[389,-.39],[397,0],[421,-.145],[443,0],[495,0],[500,.58],[502,2.17],[506,2.01],[510,1.71],[517,.35],[536,0],[950,0],[1050,-.57],[1210,-.65],[1400,-.39],[1525,0]])
+ link19(behind,fork,normal,bank)
  }else if(kind==='back'){
    rail(behind,pivot,assembly.backBase.quaternion,carriage.quaternion.clone().multiply(assembly.backMount.parent.quaternion))
  }else rail(behind,pivot,rot,direction)
@@ -4695,23 +4895,19 @@ for(let r of rigs){
 
  r.fixed31=fixed31
 
- for(let [z,rr,d,col] of [[-.106,.253,.103,N],[-.053,.215,.046,O],[-.015,.179,.034,G]])disc(fixed31,col,0,0,z,rr,d,24)
+ // The front shoulder trunnion carries the swivel, with a stepped boss.
+ disc(fixed31,D,0,.14,-.19045,.129,.0859,24)
+ for(let [z,rr,d,col] of [[-.106,.199,.083,N],[-.054,.183,.021,O],[-.038,.168,.011,G]])disc(fixed31,col,0,0,z,rr,d,24)
 
  let shoe31=group(fixed31,'Rotating shoe');shoe31.scale.setScalar(.675)
 
  r.shoe31=shoe31
- disc(shoe31,N,0,0,.031,.181,.157,24)
+ disc(shoe31,N,0,0,.031,.181,.156,24)
  disc(shoe31,G,0,0,.129,.101,.039,12)
  disc(shoe31,D,0,0,.161,.067,.025,8)
- for(let k of [-1,1]){
-  plate(shoe31,D,.225,k*.192,0,.54,.071,.219,.031)
-  plate(shoe31,O,.234,k*.193,.114,.24,.052,.015,.008)
-  rod(shoe31,N,[.45,k*.156,0],[.45,k*.239,0],.124,.124,20)
-  rod(shoe31,G,[.45,k*.239,0],[.45,k*.258,0],.072,.072,8)
- }
- rod(shoe31,B,[.45,-.239,0],[.45,.239,0],.048,.048,16)
- rod(shoe31,N,[0,-.226,0],[0,.226,0],.094,.094,16)
+ rod(shoe31,D,[.18095,0,.025],[.332,0,0],.052,.036,20)
  r.tip31=group(shoe31,'Rod pin',.45,0,0)
+ obj(r.tip31,new T.SphereGeometry(.082/(.675*1.023),24,16),B,0,0,0,0)
 
  let pieces=r.arm.children.slice(0,7)
 
@@ -4775,9 +4971,9 @@ for(let r of rigs){
 
  cheek.rotation.y=pi/2
 
- disc(cheek,B,0,0,.022,.311,.044,24)
+ disc(cheek,B,0,0,.022,.311,.0438,24)
 
- disc(cheek,K,0,0,.057,.284,.026,24)
+ disc(cheek,K,0,0,.0565,.284,.0248,24)
 
  let race=group(pitch,'Pitch race',.647,0,0)
 
@@ -4867,6 +5063,7 @@ for(let r of rigs){
 
  disc(boss,A,0,0,.012,.284,.077,24)
 
+ if(k>0)continue
  disc(boss,N,0,0,.074,.244,.047,24)
 
  disc(boss,B,0,0,.11,.184,.025,24)
@@ -4913,6 +5110,7 @@ for(let r of rigs){
   plate(yoke,B,x,-.279,.594,.212,.454,.183,.049)
   plate(yoke,D,x,-.553,.839,.152,.073,.093,.02)
  }
+ const dampers=[-1,1].map(sign=>calfDamper(r.shin,r.foot,sign))
  r.align26=()=>{
 
  // Apply stow offsets before solving the guided knee.
@@ -4923,6 +5121,7 @@ for(let r of rigs){
   r.shin.rotation.x-=.275*tuck51+.311*intro39
   r.foot.rotation.x-=.54*toes51+.217*intro39
   r.foot.position.set(0,-3.26+.81*Math.sin(r.foot.rotation.x),.81*(1-Math.cos(r.foot.rotation.x)))
+  for(const solve of dampers)solve()
   r.shin.position.z+=.67*intro39
   r.leg.position.y=Math.min(r.leg.position.y,-.755)+.129*compact50
   r.leg.position.x+=.82*(1-clampAt(382,432))-.08*(1-clampAt(322,350))+.154*(clampAt(375,395)-clampAt(466,504))
@@ -4978,7 +5177,7 @@ for(let r of rigs){
 
  r.arm.quaternion.copy(tw)
 
- for(let c of cap.children)if(c.name==='Shoulder trunnion')c.children[3].rotation.z=(c.position.z>0?-1:1)*Math.atan2(-2*(q.x*q.y-q.z*q.w),1-2*(q.x*q.x+q.z*q.z))
+ for(let c of cap.children)if(c.name==='Shoulder trunnion'&&c.position.z<0)c.children[3].rotation.z=(c.position.z>0?-1:1)*Math.atan2(-2*(q.x*q.y-q.z*q.w),1-2*(q.x*q.x+q.z*q.z))
 
  }
 
@@ -5283,6 +5482,65 @@ for(let si=0;si<2;si++){
   disc(slide47,G,1.024,0,k*.218,.049,.013,8)
   disc(slide47,N,1.024,0,k*.226,.026,.005,6)
  }
+ // A pair of retractable ball followers bears on the free sector of
+ // the race once the shoulder is alongside the chest. Opposite the rear drive.
+ const jamb=neck15.getObjectsByProperty('name','Throat frame')[si]
+ const followers=[]
+ for(const z of [.156,-.15]){
+   const plate13=group(jamb,'Shoulder steady',1.8762,2.497,z)
+   plate13.scale.x=1/.91
+   plate(plate13,N,.009,0,0,.018,.269,.29,.008)
+   for(const k of [-1,1])for(const h of [-1,1])
+     rod(plate13,G,[.018,.10*k,.11*h],[.031,.10*k,.11*h],.018,.018,8)
+   const pivot=group(plate13,'Steady pivot',.096,0,0)
+   const base=group(plate13,'Steady bush',.096,0,0)
+   base.rotation.y=-pi/2
+   const profile=[]
+   for(let i=0;i<=10;i++){
+     const a=.61*i/10
+     profile.push(new T.Vector2(.0735*Math.sin(a),.0735*Math.cos(a)))
+   }
+   profile.push(new T.Vector2(.085,.060),new T.Vector2(.113,.0779),new T.Vector2(0,.078))
+   obj(base,new T.LatheGeometry(profile,44),D,0,0,0,26).rotation.x=pi/2
+   // Lathe the spherical bearing with a flat land for the cylinder.
+   function ball(parent,r,t,c){
+     const p=[]
+     for(let i=0;i<=14;i++){
+       const a=Math.acos(-t/r)*i/14
+       p.push(new T.Vector2(r*Math.sin(a),-r*Math.cos(a)))
+     }
+     p.push(new T.Vector2(0,t))
+     obj(parent,new T.LatheGeometry(p,24),c,0,0,0,0).rotation.x=pi/2
+   }
+   ball(pivot,.073,.053,B)
+   disc(pivot,A,0,0,.0562,.085,.006,20)
+   const sleeves=[]
+   for(let i=0;i<5;i++){
+     const barrel=group(pivot,'Steady sleeve')
+     const outer=.085-.011*i
+     bearingRing(barrel,[N,O,D,G,W][i],0,outer-.009,outer,.114,20)
+     if(!i)bearingRing(barrel,G,.088,outer+.0001,outer+.009,.018,20)
+     sleeves.push(barrel)
+   }
+   const roller=group(pivot,'Race follower')
+   roller.rotation.y=pi
+   ball(roller,.070,.056,0xeb8c24)
+   followers.push(n=>{
+     const t=clampAt(1016,1046)-clampAt(1460,1475)
+     const aimTime=clampAt(980,1015)-clampAt(1476,1491)
+     const anchor=guide47.worldToLocal(base.getWorldPosition(new V()))
+     anchor.y=0
+     // Approach the rim from outside so the roller clears the shoulder of the rail.
+     anchor.setLength(.9722+.16*t*(1-t))
+     const aim=plate13.worldToLocal(guide47.localToWorld(anchor)).sub(base.position)
+     const span=.235+(aim.length()-.235)*t
+     const axis=new V(1,-.48,0).normalize().lerp(aim.normalize(),aimTime).normalize()
+     pivot.quaternion.setFromUnitVectors(new V(0,0,1),axis)
+     roller.position.z=span
+     sleeves.forEach((barrel,i)=>barrel.position.z=.0593+i*(span-.2294)/4)
+   })
+ }
+
  let clevis=group(pad,'Shoulder clevis'),links14=[]
 
  for(let j=0;j<2;j++){
@@ -5378,14 +5636,31 @@ for(let si=0;si<2;si++){
  const collar49=group(saddle,'Docking collar',-.306,.062,0)
  const axial49=(p,x1,x2,r,c,n=24)=>rod(p,c,[x1,0,0],[x2,0,0],r,r,n,0)
  plate(port49,D,-.185,0,0,.254,.661,.54,.081)
- axial49(port49,-.06,-.022,.25,B)
- axial49(port49,-.022,0,.218,G)
+ // Recessed female coupling. The annular seating face stays at X=0.
+ const flange=group(port49,'Dorsal socket')
+ flange.rotation.y=pi/2
+ bearingRing(flange,N,-.0579,.137,.251,.023,32)
+ bearingRing(flange,B,-.0348,.161,.238,.018,32)
+ bearingRing(flange,O,-.0167,.158,.196,.0167,32)
+ bearingRing(flange,G,-.0167,.197,.204,.015,32)
+ bearingRing(flange,D,-.0348,.122,.159,.008,32)
+ disc(flange,K,0,0,-.055,.136,.005,32)
+ disc(flange,B,0,0,-.043,.091,.018,12)
+ disc(flange,G,0,0,-.027,.064,.014,6)
+ disc(flange,N,0,0,-.016,.038,.008,6)
+ for(let i=0;i<12;i++){
+   const tooth=group(flange,'Socket lug')
+   tooth.rotation.z=(i+.5)*pi/6
+   box(tooth,i%3===0?G:B,0,.139,-.016,.038,.033,.021)
+   disc(tooth,N,0,.221,-.012,.013,.009,8)
+   disc(tooth,G,0,.221,-.005,.008,.005,6)
+ }
  axial49(collar49,-.078,-.052,.214,N)
  axial49(collar49,-.052,-.037,.194,O)
  axial49(collar49,-.037,0,.176,B)
  for(let k of [-1,1]){
-  plate(port49,N,-.055,.254*k,0,.098,.102,.358,.026)
-  disc(port49,G,-.054,.254*k,.184,.032,.012,8)
+  plate(port49,N,-.054,.286*k,0,.098,.067,.358,.019)
+  disc(port49,G,-.054,.286*k,.184,.032,.012,8)
  }
  const jets49=[]
  for(let a=0;a<3;a++)for(let sign of [-1,1]){
@@ -5575,6 +5850,7 @@ for(let si=0;si<2;si++){
  journal.position.set(len/2,.98*Math.sin(angle),0)
 
  clevis.userData.span=len
+ for(const update of followers)update(n)
 
  }
 
@@ -5629,6 +5905,10 @@ for(let a of stacks){
 
  let y=h*(j-3.5)*.086
 
+ if(a.kind==='shoulder'&&j<3){
+  brace.piece(0,y,back-.087,w*.703,.051,.036,j%2?D:N)
+  continue
+ }
  brace.piece(0,y,back-.103,w*.703,.051,.108,j%2?D:N)
 
  brace.piece(0,y+.018,back-.159,w*.589,.014,.014,B)
@@ -5695,10 +5975,23 @@ for(let [i,r] of rigs.entries()){
 
  let hole=new T.Path();hole.absarc(center,cy,.461,0,pi*2,true);profile.holes.push(hole)
 
- let slot47=new T.Path()
- slot47.moveTo(.261,.387);slot47.lineTo(.261,.931);slot47.lineTo(.529,.931);slot47.lineTo(.529,.387);slot47.closePath()
- profile.holes.push(slot47)
- obj(house,new T.ExtrudeGeometry(profile,{depth:.182,curveSegments:36,bevelEnabled:false}),0xcad3d8,0,0,-.028,27)
+ // A genuine diagonal slideway between two separate plates. The
+ // captive shoes ride in radial slots outside the rotating gear cage.
+ const tray=group(house,'Iris pocket')
+ const cover=profile.clone()
+ for(let k=0;k<4;k++){
+   const angle=k*pi/2,slot=new T.Path()
+   const coord=(u,v)=>new T.Vector2((u-v)*Math.SQRT1_2,(u+v)*Math.SQRT1_2)
+     .rotateAround(new T.Vector2(),angle).add(new T.Vector2(center,cy))
+   const corners=[[.47,-.029],[1.004,-.029],[1.004,.029],[.47,.029]]
+   slot.setFromPoints(corners.map(p=>coord(...p)))
+   slot.closePath();profile.holes.push(slot)
+   const post=coord(.62,.375)
+   disc(tray,D,post.x,post.y,.121,.029,.028,16)
+ }
+ for(const [shape,z,depth,color] of [[cover,-.028,.099,N],[profile,.071,.036,B],[cover,.135,.019,0xcad3d8]]){
+   obj(tray,new T.ExtrudeGeometry(shape,{depth,curveSegments:36,bevelEnabled:false}),color,0,0,z,27)
+ }
 
  const back50=group(house,'Iris backing')
  plate(back50,N,0,0,-.1675,1.255,1.49,.079,.125)
@@ -5744,7 +6037,7 @@ for(let j=0;j<10;j++){
 
 for(let j of [-1,1]){
 
- let guide=group(house,'Guide block',.625,j*.301,.17)
+ let guide=group(house,'Guide block',.625,j*.301,.186)
 
  plate(guide,B,0,0,0,.111,.179,.064,.015)
 
@@ -5788,15 +6081,17 @@ for(let j=0;j<7;j++){
 
  hinge.rotation.z=k*pi/2
 
- let shutter=group(hinge,'Sector',.313,.313,.118)
-
- let v=new T.Shape()
-
- v.moveTo(.005,.005);v.lineTo(.449,.005);v.absarc(0,0,.449,.012,pi/2-.012,false);v.lineTo(.005,.005)
-
- obj(shutter,new T.ExtrudeGeometry(v,{depth:.032,bevelEnabled:false}),k%2?0x596f89:0x637a93,-.313,-.313,0,26)
-
- line(shutter,D,[-.236,-.302,.034],[-.236,-.142,.034],[-.184,-.116,.034],[-.184,.075,.034])
+ const shutter=group(hinge,'Sector',0,0,.1072)
+ const v=new T.Shape()
+ v.moveTo(.005,.005)
+ v.absarc(0,0,.433,.012,.69,false)
+ v.lineTo(.395,.325);v.lineTo(.325,.395)
+ v.absarc(0,0,.433,pi/2-.69,pi/2-.012,false)
+ v.closePath()
+ obj(shutter,new T.ExtrudeGeometry(v,{depth:.025,bevelEnabled:false}),k%2?0x596f89:0x637a93,0,0,0,26)
+ line(shutter,D,[.077,.011,.026],[.077,.171,.026],[.129,.197,.026],[.129,.388,.026])
+ const key=group(shutter,'Iris guide shoe',.348,.348,-.018)
+ box(key,G,0,0,0,.036,.056,.0358).rotation.z=pi/4
 
  petals.push(shutter)
 
@@ -5804,8 +6099,8 @@ for(let j=0;j<7;j++){
 
  let trim=obj(pod,new T.TorusGeometry(.459,.015,6,72),N,0,0,.154,0)
 
- plate(house,N,.395,.658,-.017,.258,.535,.019,.016)
- for(let j of [-1,1])box(house,B,.395+j*.126,.658,.069,.008,.517,.17)
+ plate(house,N,.395,.658,.156,.258,.535,.004,.016)
+ for(let j of [-1,1])box(house,B,.395+j*.126,.658,.183,.008,.517,.05)
  let tab=group(house,'Gold slide',.395,.594,.195)
 
  plate(tab,G,0,0,0,.235,.437,.151,.023)
@@ -5818,7 +6113,7 @@ for(let j=0;j<7;j++){
 
  for(let j=0;j<7;j++){
 
- let f=box(house,D,-.528+j*.071,.619,.177,.049,.181,.088,0)
+ let f=box(house,D,-.528+j*.071,.619,.215,.049,.181,.088,0)
 
  vents.push(f)}
 
@@ -5836,25 +6131,26 @@ for(let j=0;j<7;j++){
 
  cams11.push(n=>{
 
- lockDisk.rotation.z=1.87*clampAt(843,877);let drive=clampAt(844,886),seat=clampAt(878,912)
+ lockDisk.rotation.z=1.87*clampAt(843,877);let drive=clampAt(844,886)
 
  gearA.rotation.z=drive*2.313;gearB.rotation.z=pi/16-drive*3.4695
 
- cage.rotation.z=-1.318*(1-clampAt(846,884))
+ // The visible cam turns, the four shoes stay keyed to the frame.
 
  for(let [j,o] of petals.entries()){
 
- let k=clampAt(865+j*3,903+j*3)
+ let k=1-clampAt(355+j*3,394+j*3)+clampAt(865+j*3,903+j*3)
 
- o.position.x=o.position.y=.313+.403*(1-k)
+ o.position.x=o.position.y=.323*(1-k)
 
- o.position.z=.104+.014*seat
+ o.position.z=.1072
 
  }
 
- house.position.z=-.604
+ house.position.z=-.604+.09*intro39
+ house.position.x=.016+.056*(1-clampAt(330,356,shellFrame52))
 
- tab.position.z=.257-.167*clampAt(860,882)
+ tab.position.z=.303-.069*clampAt(860,882)
 
  tab.position.y=.619+.084*clampAt(843,860)
 
@@ -5933,7 +6229,7 @@ cams11.push(n=>gem31.material.emissive.setRGB(.02,.21,.31).multiplyScalar(1+6*(c
 
 cams11.push(n=>{
 
- centerBay.position.z=1.328+.836*(clampAt(787,842)-clampAt(925,981))
+ centerBay.position.z=1.328+.548*(clampAt(787,842)-clampAt(925,981))
 
  axle11.rotation.y=4.628*clampAt(848,879)
 
@@ -5941,7 +6237,7 @@ cams11.push(n=>{
 
  const release48=clampAt(1026,1062)
  cassette48.scale.y=.59; cassette48.position.y=-.687*release48
- cowl11.position.y=.948-.302*clampAt(888,917)+.485*release48
+ cowl11.position.y=.948-.302*clampAt(888,917)+.303*release48-.587*clampAt(1194,1218)
 
 })
 
@@ -6056,12 +6352,12 @@ for(let side of [-1,1]){
  for(let i=0;i<4;i++)box(cover,A,.068,.073-.051*i,.153,.157,.019,.016)
 
  // Fixed hinge jamb, seated against the .929 bulkhead. Keep the breastplate pocket empty.
- const post=group(bank,'Inner hinge jamb',.501,1.665,.929)
+ const post=group(bank,'Inner hinge jamb',.472,1.665,.929)
  plate(post,N,0,0,.041,.063,1.161,.082,.012)
  for(let j=0;j<9;j++)box(post,j%3===0?G:B,0,.502-j*.125,.09,.045,.067,.016,0)
  for(const y of [1.087,2.134]){
-  rod(bank,D,[.501,y,.93],[.501,y,1.774],.026,.026,10)
-  rod(bank,B,[.501,y-.014,1.774],[.501,y+.014,1.774],.042,.042,12)
+  rod(bank,D,[.472,y,.93],[.472,y,1.774],.026,.026,10)
+  rod(bank,B,[.472,y-.014,1.774],[.472,y+.014,1.774],.042,.042,12)
  }
  cams11.push(n=>{
 
@@ -6249,7 +6545,7 @@ for(let sign of [-1,1]){
 
  for(let k=0;k<4;k++)plate(jaw,k===0?G:B,.313+k*.13,2.889,.975,.074,.119,.021,.009)
 
- plate(jaw,0x526681,1.183,2.789,.471,.542,.384,1.029,.08)
+ plate(jaw,0x526681,1.066,2.789,.471,.308,.384,1.029,.08)
 
  for(let j=0;j<2;j++){
 
@@ -6695,7 +6991,7 @@ globe.rotation.z=.38
 
 
 
-const lens17=[[316.0, -0.08577, -0.05852, -0.14314, 0.60247, 21.40728], [319.0, -0.08092, -0.05341, -0.1432, 0.6032, 21.40875], [322.0, -0.0762, -0.04837, -0.1432, 0.60397, 21.41053], [325.0, -0.07163, -0.04342, -0.1431, 0.60475, 21.41265], [328.0, -0.06721, -0.03855, -0.14287, 0.60552, 21.41521], [331.0, -0.06295, -0.03377, -0.14247, 0.60624, 21.41833], [334.0, -0.05885, -0.02908, -0.14188, 0.60687, 21.42215], [337.0, -0.05437, -0.02449, -0.1411, 0.60742, 21.42682], [340.0, -0.04774, -0.01999, -0.14011, 0.60786, 21.43245], [343.0, -0.03882, -0.01561, -0.13894, 0.60818, 21.43912], [346.0, -0.02761, -0.01133, -0.13762, 0.60838, 21.44683], [349.0, -0.01413, -0.00716, -0.13617, 0.60846, 21.45549], [352.0, 0.0015, -0.00311, -0.13461, 0.60843, 21.46492], [355.0, 0.01751, 0.00082, -0.13295, 0.60827, 21.47484], [358.0, 0.0333, 0.00463, -0.13119, 0.60795, 21.48494], [361.0, 0.04888, 0.00831, -0.12928, 0.60742, 21.49481], [364.0, 0.06423, 0.01186, -0.1272, 0.60661, 21.50406], [367.0, 0.07935, 0.01527, -0.12489, 0.60542, 21.51238], [370.0, 0.09425, 0.01857, -0.1223, 0.60375, 21.51951], [373.0, 0.1089, 0.02173, -0.11941, 0.60151, 21.52527], [376.0, 0.1233, 0.02474, -0.11621, 0.59861, 21.52955], [379.0, 0.13744, 0.02759, -0.11274, 0.595, 21.53228], [382.0, 0.15131, 0.03028, -0.10906, 0.59069, 21.54571], [385.0, 0.16491, 0.03281, -0.10525, 0.58572, 21.53335], [388.0, 0.17823, 0.03517, -0.10143, 0.58019, 21.53184], [391.0, 0.19146, 0.03736, -0.0977, 0.57426, 21.52914], [394.0, 0.2041, 0.03938, -0.09418, 0.56811, 21.52544], [397.0, 0.21439, 0.04121, -0.09095, 0.56193, 21.52099], [400.0, 0.22222, 0.04287, -0.08811, 0.55593, 21.51611], [403.0, 0.22757, 0.04433, -0.0857, 0.5503, 21.51118], [406.0, 0.23045, 0.0456, -0.08374, 0.54516, 21.50658], [409.0, 0.231, 0.04668, -0.08226, 0.54062, 21.50267], [412.0, 0.23099, 0.04756, -0.08123, 0.53675, 21.49981], [415.0, 0.23079, 0.04823, -0.08068, 0.53356, 21.49825], [418.0, 0.23032, 0.0487, -0.08059, 0.53103, 21.49813], [421.0, 0.2296, 0.04895, -0.08094, 0.52908, 21.4995], [424.0, 0.22863, 0.049, -0.08173, 0.52763, 21.5023], [427.0, 0.22741, 0.049, -0.08298, 0.52655, 21.50637], [430.0, 0.22596, 0.049, -0.08468, 0.52576, 21.51149], [433.0, 0.22426, 0.049, -0.08683, 0.52513, 21.51738], [436.0, 0.22188, 0.049, -0.08946, 0.52455, 21.52377], [439.0, 0.21737, 0.049, -0.09257, 0.52392, 21.53039], [442.0, 0.21061, 0.049, -0.09614, 0.52325, 21.53705], [445.0, 0.20161, 0.049, -0.10013, 0.52257, 21.54359], [448.0, 0.19038, 0.049, -0.10447, 0.52202, 21.54986], [451.0, 0.17694, 0.049, -0.10907, 0.52179, 21.55716], [454.0, 0.1618, 0.049, -0.11381, 0.52214, 21.5662], [457.0, 0.14638, 0.049, -0.11858, 0.52331, 21.5773], [460.0, 0.13076, 0.049, -0.12324, 0.52551, 21.5918], [463.0, 0.11494, 0.049, -0.12769, 0.5289, 21.61142], [466.0, 0.09893, 0.049, -0.13182, 0.53373, 21.63818], [469.0, 0.08273, 0.049, -0.13555, 0.54016, 21.6743], [472.0, 0.06634, 0.049, -0.13881, 0.54813, 21.72199], [475.0, 0.04978, 0.049, -0.14156, 0.55748, 21.78317], [478.0, 0.03305, 0.049, -0.14377, 0.568, 21.85904], [481.0, 0.019, 0.049, -0.14545, 0.57954, 21.94983], [484.0, 0.01051, 0.049, -0.14659, 0.5922, 22.05453], [487.0, 0.00758, 0.049, -0.14722, 0.60603, 22.17078], [490.0, 0.01052, 0.049, -0.14736, 0.62101, 22.29505], [493.0, 0.01745, 0.049, -0.14703, 0.63704, 22.42257], [496.0, 0.02444, 0.049, -0.14626, 0.65381, 22.54676], [499.0, 0.03166, 0.049, -0.14507, 0.67078, 22.6631], [502.0, 0.04062, 0.049, -0.14348, 0.68716, 22.76663], [505.0, 0.05146, 0.049, -0.14152, 0.70199, 22.85303], [508.0, 0.06419, 0.049, -0.13922, 0.71424, 22.91892], [511.0, 0.07881, 0.049, -0.13664, 0.72295, 22.96193], [514.0, 0.09534, 0.049, -0.13386, 0.72743, 23.20039], [517.0, 0.11332, 0.049, -0.13099, 0.7274, 22.9796], [520.0, 0.13132, 0.049, -0.12815, 0.72305, 22.94409], [523.0, 0.14922, 0.049, -0.12547, 0.71503, 22.89027], [526.0, 0.1646, 0.049, -0.12308, 0.70435, 22.81512], [529.0, 0.1742, 0.049, -0.12112, 0.69219, 22.72155], [532.0, 0.17799, 0.049, -0.11968, 0.67973, 22.61335], [535.0, 0.17597, 0.049, -0.11883, 0.66802, 22.49517], [538.0, 0.16944, 0.049, -0.11858, 0.65775, 22.37161], [541.0, 0.16251, 0.049, -0.11891, 0.64935, 22.24854], [544.0, 0.15551, 0.049, -0.11974, 0.64289, 22.13184], [547.0, 0.14846, 0.049, -0.12098, 0.63816, 22.02591], [550.0, 0.14134, 0.049, -0.12251, 0.63471, 21.93449], [553.0, 0.13416, 0.049, -0.12415, 0.63181, 21.8604], [556.0, 0.12694, 0.049, -0.12575, 0.6287, 21.80558], [559.0, 0.11966, 0.049, -0.12718, 0.62474, 21.77119], [562.0, 0.11227, 0.049, -0.12825, 0.61917, 21.75787], [565.0, 0.10471, 0.049, -0.12882, 0.61121, 21.7657], [568.0, 0.09711, 0.049, -0.12878, 0.60003, 21.79439], [571.0, 0.08947, 0.049, -0.12802, 0.58477, 21.84309], [574.0, 0.08181, 0.049, -0.12648, 0.5649, 21.91037], [577.0, 0.07412, 0.049, -0.12414, 0.54017, 21.9941], [580.0, 0.06641, 0.049, -0.1211, 0.5105, 22.09173], [583.0, 0.05868, 0.049, -0.11754, 0.47606, 22.20062], [586.0, 0.05095, 0.049, -0.11374, 0.43728, 22.31577], [589.0, 0.0432, 0.049, -0.11014, 0.39479, 22.43361], [592.0, 0.03545, 0.049, -0.10729, 0.3494, 22.55095], [595.0, 0.0277, 0.049, -0.1058, 0.30203, 22.66512], [598.0, 0.01996, 0.049, -0.10636, 0.25364, 22.77426], [601.0, 0.01222, 0.049, -0.10966, 0.20516, 22.87745], [604.0, 0.0045, 0.049, -0.11627, 0.15744, 22.97457], [607.0, -0.0032, 0.049, -0.12663, 0.11117, 23.06631], [610.0, -0.01103, 0.049, -0.141, 0.06688, 23.15389], [613.0, -0.0209, 0.049, -0.15944, 0.02484, 23.2388], [616.0, -0.03341, 0.049, -0.18187, -0.01486, 23.32255], [619.0, -0.04854, 0.049, -0.20805, -0.05237, 23.40657], [622.0, -0.0663, 0.049, -0.23775, -0.08799, 23.49194], [625.0, -0.08668, 0.049, -0.2707, -0.12215, 23.57932], [628.0, -0.10966, 0.049, -0.30671, -0.15539, 23.66938], [631.0, -0.13367, 0.049, -0.34575, -0.18831, 23.76257], [634.0, -0.15763, 0.049, -0.38789, -0.22146, 23.85914], [637.0, -0.18152, 0.049, -0.43334, -0.25537, 23.95923], [640.0, -0.20534, 0.049, -0.48247, -0.29046, 24.06302], [643.0, -0.2291, 0.049, -0.53564, -0.32708, 24.17071], [646.0, -0.25278, 0.049, -0.59326, -0.36549, 24.28232], [649.0, -0.27638, 0.049, -0.65567, -0.40588, 24.39774], [652.0, -0.2999, 0.049, -0.7231, -0.44835, 24.51672], [655.0, -0.32334, 0.049, -0.79562, -0.49298, 24.63885], [658.0, -0.34669, 0.049, -0.87312, -0.53982, 24.76365], [661.0, -0.36997, 0.049, -0.95524, -0.58885, 24.89059], [664.0, -0.39314, 0.049, -1.04139, -0.64005, 25.01911], [667.0, -0.41621, 0.049, -1.13067, -0.69337, 25.14879], [670.0, -0.43917, 0.049, -1.22202, -0.74863, 25.27939], [673.0, -0.46202, 0.049, -1.31421, -0.80567, 25.41091], [676.0, -0.48467, 0.049, -1.40588, -0.8643, 25.54362], [679.0, -0.50533, 0.049, -1.49571, -0.9243, 25.67801], [682.0, -0.52319, 0.049, -1.58249, -0.98533, 25.81473], [685.0, -0.53825, 0.049, -1.66515, -1.04703, 25.95442], [688.0, -0.55052, 0.049, -1.74287, -1.10896, 26.09761], [691.0, -0.55998, 0.049, -1.81517, -1.17063, 26.24468], [694.0, -0.56663, 0.049, -1.88178, -1.23154, 26.39564], [697.0, -0.5718, 0.049, -1.94271, -1.29118, 26.55008], [700.0, -0.57682, 0.049, -1.99817, -1.34908, 26.70731], [703.0, -0.58168, 0.049, -2.04848, -1.40483, 26.86649], [706.0, -0.58638, 0.049, -2.09405, -1.45816, 27.02665], [709.0, -0.59092, 0.049, -2.13527, -1.50891, 27.18699], [712.0, -0.59528, 0.049, -2.17255, -1.55705, 27.34647], [715.0, -0.59947, 0.049, -2.20615, -1.60268, 27.50397], [718.0, -0.60348, 0.049, -2.2362, -1.646, 27.65847], [721.0, -0.6073, 0.049, -2.26279, -1.6873, 27.80906], [724.0, -0.61094, 0.049, -2.28586, -1.72685, 27.95494], [727.0, -0.61438, 0.049, -2.30525, -1.76495, 28.09539], [730.0, -0.61763, 0.049, -2.32072, -1.80184, 28.22977], [733.0, -0.62067, 0.049, -2.33193, -1.83771, 28.35776], [736.0, -0.62351, 0.049, -2.33845, -1.87271, 28.47927], [739.0, -0.62614, 0.049, -2.33977, -1.90693, 28.59454], [742.0, -0.62856, 0.049, -2.33532, -1.94043, 28.70405], [745.0, -0.63076, 0.049, -2.32463, -1.97322, 28.80848], [748.0, -0.63273, 0.049, -2.30735, -2.00532, 28.90872], [751.0, -0.63447, 0.049, -2.28339, -2.03675, 29.0057], [754.0, -0.63598, 0.049, -2.25298, -2.06753, 29.10028], [757.0, -0.63726, 0.049, -2.21663, -2.09773, 29.19322], [760.0, -0.6383, 0.049, -2.17521, -2.12735, 29.28517], [763.0, -0.6391, 0.049, -2.12983, -2.15641, 29.37659], [766.0, -0.63964, 0.049, -2.08178, -2.18494, 29.46767], [769.0, -0.63994, 0.049, -2.0324, -2.21298, 29.5584], [772.0, -0.64, 0.049, -1.98294, -2.24055, 29.64846], [775.0, -0.64, 0.049, -1.9344, -2.26765, 29.73729], [778.0, -0.64, 0.049, -1.8876, -2.29428, 29.82408], [781.0, -0.64, 0.049, -1.84292, -2.32038, 29.90783], [784.0, -0.64, 0.049, -1.80056, -2.34587, 29.98753], [787.0, -0.64, 0.049, -1.76045, -2.37061, 30.06209], [790.0, -0.63996, 0.049, -1.72223, -2.39444, 30.13042], [793.0, -0.63983, 0.049, -1.68531, -2.41713, 30.19158], [796.0, -0.63961, 0.049, -1.649, -2.4384, 30.24491], [799.0, -0.63931, 0.04895, -1.61253, -2.45794, 30.29026], [802.0, -0.63893, 0.04884, -1.57521, -2.47541, 30.32786], [805.0, -0.63847, 0.04867, -1.53644, -2.49044, 30.358], [808.0, -0.63793, 0.04845, -1.49578, -2.50267, 30.38115], [811.0, -0.63731, 0.04817, -1.4531, -2.51177, 30.39792], [814.0, -0.63661, 0.04784, -1.40859, -2.51744, 30.42277], [817.0, -0.63584, 0.04745, -1.36271, -2.51945, 30.4336], [820.0, -0.635, 0.047, -1.31621, -2.51767, 30.43848], [823.0, -0.63408, 0.04651, -1.27002, -2.51203, 30.41635], [826.0, -0.63309, 0.04596, -1.22516, -2.50257, 30.40875], [829.0, -0.63203, 0.04535, -1.18253, -2.4894, 30.38877], [832.0, -0.63091, 0.0447, -1.14281, -2.4727, 30.36773], [835.0, -0.62971, 0.044, -1.10641, -2.45273, 30.33928], [838.0, -0.62845, 0.04325, -1.07345, -2.42978, 30.30248], [841.0, -0.62713, 0.04245, -1.04381, -2.40414, 30.25651], [844.0, -0.62575, 0.0416, -1.01717, -2.37616, 30.20062], [847.0, -0.62431, 0.04071, -0.99311, -2.34613, 30.1343], [850.0, -0.62282, 0.03978, -0.97114, -2.31436, 30.05729], [853.0, -0.62127, 0.0388, -0.95081, -2.28113, 29.96962], [856.0, -0.61966, 0.03777, -0.93174, -2.24665, 29.87153], [859.0, -0.618, 0.0367, -0.91362, -2.21115, 29.76345], [862.0, -0.61629, 0.03559, -0.89628, -2.1748, 29.64595], [865.0, -0.61452, 0.03444, -0.87954, -2.13775, 29.51963], [868.0, -0.6127, 0.03325, -0.86335, -2.10014, 29.38506], [871.0, -0.61083, 0.03201, -0.84756, -2.06207, 29.2429], [874.0, -0.60892, 0.03074, -0.83211, -2.02366, 29.09378], [877.0, -0.60696, 0.02943, -0.81696, -1.98501, 28.93831], [880.0, -0.60495, 0.02808, -0.80212, -1.94622, 28.77712], [883.0, -0.6029, 0.02669, -0.78756, -1.90744, 28.61096], [886.0, -0.60081, 0.02526, -0.77328, -1.8688, 28.44073], [889.0, -0.59867, 0.0238, -0.75925, -1.83048, 28.26758], [892.0, -0.5965, 0.0223, -0.74547, -1.79267, 28.09306], [895.0, -0.59429, 0.02077, -0.73194, -1.7556, 27.91885], [898.0, -0.59204, 0.0192, -0.71866, -1.71951, 27.7469], [901.0, -0.58975, 0.0176, -0.70564, -1.68465, 27.57939], [904.0, -0.58743, 0.01597, -0.69288, -1.65125, 27.41864], [907.0, -0.58508, 0.01431, -0.68036, -1.61955, 27.267], [910.0, -0.5827, 0.01261, -0.6681, -1.58975, 27.12663], [913.0, -0.58028, 0.01089, -0.65608, -1.56208, 26.99947], [916.0, -0.57784, 0.00914, -0.64429, -1.53673, 26.88706], [919.0, -0.57536, 0.00735, -0.63275, -1.51391, 26.79045], [922.0, -0.57283, 0.00551, -0.62144, -1.4938, 26.71017], [925.0, -0.57028, 0.00365, -0.6104, -1.47657, 26.64621], [928.0, -0.5677, 0.00176, -0.59966, -1.46239, 26.59805], [931.0, -0.56511, -0.00015, -0.58927, -1.45135, 26.56473], [934.0, -0.56249, -0.00209, -0.57933, -1.4435, 26.54489], [937.0, -0.55975, -0.00406, -0.56994, -1.43881, 26.53687], [940.0, -0.55659, -0.00605, -0.56121, -1.43715, 26.53886], [943.0, -0.55298, -0.00806, -0.55325, -1.43831, 26.54897], [946.0, -0.54892, -0.0101, -0.54617, -1.44198, 26.56531], [949.0, -0.54442, -0.01216, -0.54004, -1.44778, 26.58614], [952.0, -0.53947, -0.01423, -0.53488, -1.45529, 26.60989], [955.0, -0.53408, -0.01633, -0.53066, -1.46409, 26.63523], [958.0, -0.52825, -0.01845, -0.52732, -1.47374, 26.66102], [961.0, -0.52198, -0.02059, -0.52473, -1.48386, 26.68642], [964.0, -0.51527, -0.02274, -0.52272, -1.49409, 26.71086], [967.0, -0.50813, -0.02492, -0.52112, -1.50413, 26.734], [970.0, -0.50054, -0.0271, -0.51974, -1.51372, 26.75565], [973.0, -0.49253, -0.02931, -0.51841, -1.52265, 26.77574], [976.0, -0.48408, -0.03153, -0.51697, -1.53076, 26.79428], [979.0, -0.4752, -0.03376, -0.51531, -1.5379, 26.81137], [982.0, -0.4659, -0.03601, -0.51333, -1.54397, 26.82718], [985.0, -0.4565, -0.03827, -0.51097, -1.54888, 26.84188], [988.0, -0.44709, -0.04054, -0.50821, -1.55261, 26.85561], [991.0, -0.4377, -0.04282, -0.50502, -1.55515, 26.86849], [994.0, -0.42831, -0.04511, -0.50142, -1.55654, 26.88061], [997.0, -0.41892, -0.04741, -0.49741, -1.55684, 26.89202], [1000.0, -0.40955, -0.04972, -0.493, -1.55614, 26.90273], [1003.0, -0.40019, -0.05204, -0.48823, -1.55457, 26.91271], [1006.0, -0.39085, -0.05437, -0.48312, -1.55227, 26.92192], [1009.0, -0.38152, -0.0567, -0.4777, -1.54939, 26.93028], [1012.0, -0.3722, -0.05904, -0.47199, -1.5461, 26.93776], [1015.0, -0.3629, -0.06138, -0.46602, -1.54254, 26.94431], [1018.0, -0.35362, -0.06373, -0.45981, -1.53884, 26.94992], [1021.0, -0.34436, -0.06608, -0.45338, -1.53514, 26.95463], [1024.0, -0.33512, -0.06844, -0.44675, -1.53152, 26.95848], [1027.0, -0.3259, -0.07079, -0.43995, -1.52807, 26.96154], [1030.0, -0.31671, -0.07315, -0.43298, -1.52485, 26.9639], [1033.0, -0.30754, -0.07551, -0.42588, -1.52191, 26.96565], [1036.0, -0.2984, -0.07786, -0.41865, -1.51929, 26.96688], [1039.0, -0.28929, -0.08022, -0.41131, -1.51701, 26.96809], [1042.0, -0.28021, -0.08257, -0.40388, -1.51508, 26.96963], [1045.0, -0.27117, -0.08492, -0.39636, -1.51351, 26.96963], [1048.0, -0.26215, -0.08727, -0.38877, -1.51232, 26.96812], [1051.0, -0.25317, -0.08961, -0.38113, -1.5115, 26.96704], [1054.0, -0.24423, -0.09195, -0.37344, -1.51106, 26.9659], [1057.0, -0.23532, -0.09428, -0.3657, -1.51099, 26.96425], [1060.0, -0.22645, -0.09661, -0.35793, -1.51131, 26.96201], [1063.0, -0.21762, -0.09893, -0.35013, -1.512, 26.95906], [1066.0, -0.20884, -0.10124, -0.3423, -1.51307, 26.9553], [1069.0, -0.20009, -0.10354, -0.33446, -1.51451, 26.9506], [1072.0, -0.19139, -0.10583, -0.32662, -1.51632, 26.94486], [1075.0, -0.18274, -0.10811, -0.31878, -1.5185, 26.93799], [1078.0, -0.17413, -0.11038, -0.31096, -1.52104, 26.92989], [1081.0, -0.16558, -0.11263, -0.30318, -1.52394, 26.9205], [1084.0, -0.15707, -0.11488, -0.29547, -1.52718, 26.90978], [1087.0, -0.14861, -0.11711, -0.28786, -1.53075, 26.89769], [1090.0, -0.14021, -0.11933, -0.28038, -1.53463, 26.8842], [1093.0, -0.13186, -0.12153, -0.27309, -1.5388, 26.86933], [1096.0, -0.12357, -0.12371, -0.26604, -1.54325, 26.8531], [1099.0, -0.11533, -0.12588, -0.25928, -1.54793, 26.83553], [1102.0, -0.1074, -0.12803, -0.25286, -1.55284, 26.8167], [1105.0, -0.09996, -0.13017, -0.24682, -1.55794, 26.79666], [1108.0, -0.09302, -0.13228, -0.24121, -1.56319, 26.77551], [1111.0, -0.08656, -0.13437, -0.23606, -1.56857, 26.75335], [1114.0, -0.08061, -0.13645, -0.23139, -1.57405, 26.73027], [1117.0, -0.07515, -0.1385, -0.22721, -1.57961, 26.7064], [1120.0, -0.07019, -0.14053, -0.22351, -1.58521, 26.68186], [1123.0, -0.06573, -0.14254, -0.22029, -1.59083, 26.65677], [1126.0, -0.06177, -0.14452, -0.21753, -1.59646, 26.63124], [1129.0, -0.05833, -0.14645, -0.21522, -1.60208, 26.6054], [1132.0, -0.05539, -0.14837, -0.21333, -1.60768, 26.57935], [1135.0, -0.05295, -0.15025, -0.21183, -1.61325, 26.5532], [1138.0, -0.05102, -0.15211, -0.21069, -1.61878, 26.52703], [1141.0, -0.04959, -0.15395, -0.20988, -1.62428, 26.50095], [1144.0, -0.04868, -0.15576, -0.20936, -1.62975, 26.47501], [1147.0, -0.04818, -0.15754, -0.2091, -1.63519, 26.44928], [1150.0, -0.04778, -0.15929, -0.20906, -1.64061, 26.4238], [1153.0, -0.04746, -0.16101, -0.20923, -1.64602, 26.39859], [1156.0, -0.04722, -0.1627, -0.20956, -1.65142, 26.37368], [1159.0, -0.04707, -0.16436, -0.21006, -1.65682, 26.34907], [1162.0, -0.047, -0.16598, -0.21072, -1.66222, 26.32476], [1165.0, -0.047, -0.16758, -0.21157, -1.66761, 26.30077], [1168.0, -0.047, -0.16914, -0.21264, -1.67298, 26.27709], [1171.0, -0.047, -0.17066, -0.214, -1.67832, 26.25373], [1174.0, -0.047, -0.17215, -0.21574, -1.6836, 26.23071], [1177.0, -0.047, -0.17361, -0.21797, -1.68879, 26.20808], [1180.0, -0.047, -0.17503, -0.22084, -1.69385, 26.18592], [1183.0, -0.047, -0.17641, -0.22449, -1.69874, 26.1643], [1186.0, -0.04703, -0.17776, -0.22909, -1.7034, 26.14333], [1189.0, -0.04749, -0.17907, -0.23478, -1.7078, 26.12313], [1192.0, -0.0485, -0.18035, -0.24172, -1.71187, 26.10385], [1195.0, -0.05006, -0.18159, -0.25001, -1.71556, 26.08567], [1198.0, -0.05217, -0.18279, -0.25975, -1.71883, 26.06877], [1201.0, -0.05483, -0.18395, -0.27097, -1.72163, 26.05338], [1204.0, -0.05804, -0.18506, -0.28369, -1.72392, 26.03973], [1207.0, -0.0618, -0.18613, -0.29788, -1.72569, 26.02806], [1210.0, -0.06611, -0.18715, -0.31346, -1.72692, 26.01863], [1213.0, -0.07097, -0.18813, -0.33035, -1.7276, 26.01168], [1216.0, -0.07638, -0.18906, -0.3484, -1.72774, 26.00742], [1219.0, -0.08234, -0.18994, -0.36745, -1.72737, 26.00605], [1222.0, -0.08885, -0.19078, -0.38731, -1.72649, 26.00774], [1225.0, -0.09592, -0.19157, -0.4078, -1.72515, 26.01261], [1228.0, -0.1034, -0.1923, -0.4287, -1.72338, 26.02069], [1231.0, -0.1109, -0.19299, -0.44981, -1.72121, 26.03197], [1234.0, -0.11841, -0.19362, -0.47096, -1.71868, 26.04642], [1237.0, -0.12592, -0.1942, -0.49199, -1.71583, 26.06404], [1240.0, -0.13342, -0.19473, -0.51278, -1.71267, 26.08467], [1243.0, -0.14093, -0.19521, -0.53323, -1.70925, 26.10816], [1246.0, -0.14843, -0.19563, -0.55333, -1.70557, 26.13427], [1249.0, -0.15594, -0.196, -0.57327, -1.70165, 26.16262], [1252.0, -0.16345, -0.19631, -0.59313, -1.69752, 26.19279], [1255.0, -0.17095, -0.19656, -0.61304, -1.69318, 26.22423], [1258.0, -0.17846, -0.19676, -0.63323, -1.68864, 26.25636], [1261.0, -0.18596, -0.1969, -0.654, -1.68392, 26.28854], [1264.0, -0.19347, -0.19698, -0.67569, -1.67903, 26.32017], [1267.0, -0.20098, -0.197, -0.69868, -1.67397, 26.35068], [1270.0, -0.20848, -0.197, -0.72335, -1.66878, 26.37964], [1273.0, -0.21599, -0.197, -0.75007, -1.66345, 26.40673], [1276.0, -0.2235, -0.197, -0.77907, -1.65801, 26.43182], [1279.0, -0.231, -0.197, -0.81048, -1.65248, 26.4549], [1282.0, -0.23851, -0.197, -0.84418, -1.64688, 26.47615], [1285.0, -0.24601, -0.197, -0.87987, -1.64122, 26.49587], [1288.0, -0.25352, -0.197, -0.91699, -1.63552, 26.51443], [1291.0, -0.26103, -0.197, -0.95481, -1.6298, 26.53225], [1294.0, -0.26853, -0.197, -0.99249, -1.62407, 26.54971], [1297.0, -0.27604, -0.197, -1.02917, -1.61834, 26.56721], [1300.0, -0.28355, -0.197, -1.06411, -1.61262, 26.58498], [1303.0, -0.29105, -0.197, -1.09678, -1.60693, 26.60315], [1306.0, -0.29856, -0.197, -1.12687, -1.60127, 26.62167], [1309.0, -0.30606, -0.197, -1.15442, -1.59565, 26.6404], [1312.0, -0.31357, -0.197, -1.17974, -1.59009, 26.65915], [1315.0, -0.32108, -0.197, -1.20339, -1.5846, 26.67775], [1318.0, -0.32858, -0.197, -1.22613, -1.5792, 26.69603], [1321.0, -0.33609, -0.197, -1.24879, -1.57391, 26.71384], [1324.0, -0.3436, -0.197, -1.27222, -1.56876, 26.73109], [1327.0, -0.3511, -0.197, -1.2972, -1.56376, 26.74781], [1330.0, -0.35861, -0.197, -1.32439, -1.55895, 26.76401], [1333.0, -0.36585, -0.197, -1.35421, -1.55437, 26.77973], [1336.0, -0.37255, -0.197, -1.38683, -1.55003, 26.79493], [1339.0, -0.37869, -0.197, -1.4223, -1.54596, 26.80952], [1342.0, -0.38429, -0.197, -1.46042, -1.54219, 26.82333], [1345.0, -0.38933, -0.197, -1.50068, -1.53873, 26.83613], [1348.0, -0.39383, -0.197, -1.54232, -1.5356, 26.84769], [1351.0, -0.39777, -0.197, -1.58446, -1.5328, 26.85774], [1354.0, -0.40116, -0.197, -1.62615, -1.53034, 26.86614], [1357.0, -0.40401, -0.197, -1.66639, -1.5282, 26.87278], [1360.0, -0.4063, -0.197, -1.70426, -1.52637, 26.87762], [1363.0, -0.40804, -0.197, -1.73897, -1.52484, 26.8885], [1366.0, -0.40924, -0.197, -1.76993, -1.52358, 26.89412], [1369.0, -0.40988, -0.197, -1.7968, -1.52257, 26.88142], [1372.0, -0.41, -0.197, -1.81946, -1.52177, 26.87916], [1375.0, -0.41, -0.197, -1.83801, -1.52115, 26.87519], [1378.0, -0.41, -0.197, -1.85275, -1.52069, 26.86953], [1381.0, -0.41, -0.197, -1.8641, -1.52036, 26.86226], [1384.0, -0.41, -0.197, -1.87257, -1.52012, 26.85349], [1387.0, -0.41, -0.197, -1.87869, -1.51995, 26.84346], [1390.0, -0.41, -0.197, -1.88295, -1.51984, 26.8325], [1393.0, -0.41, -0.197, -1.88581, -1.51977, 26.82105], [1396.0, -0.41, -0.197, -1.88765, -1.51973, 26.8096], [1399.0, -0.41, -0.197, -1.88877, -1.5197, 26.79863], [1402.0, -0.41, -0.197, -1.88941, -1.51969, 26.78867], [1405.0, -0.41, -0.197, -1.88975, -1.51968, 26.78026], [1408.0, -0.41, -0.197, -1.8899, -1.51968, 26.774], [1411.0, -0.41, -0.197, -1.88997, -1.51968, 26.77047], [1414.0, -0.41, -0.197, -1.89002, -1.51967, 26.7703], [1417.0, -0.41, -0.197, -1.89009, -1.51965, 26.77426], [1420.0, -0.41, -0.197, -1.89025, -1.51961, 26.78279], [1423.0, -0.41, -0.197, -1.89057, -1.51952, 26.79667], [1426.0, -0.41, -0.197, -1.89113, -1.51937, 26.81701], [1429.0, -0.41, -0.197, -1.89207, -1.51912, 26.84475], [1432.0, -0.41, -0.197, -1.89356, -1.51871, 26.88078], [1435.0, -0.41, -0.197, -1.89586, -1.51809, 26.92591], [1438.0, -0.41, -0.197, -1.89897, -1.51715, 26.98065], [1441.0, -0.41, -0.197, -1.90272, -1.51577, 27.04561], [1444.0, -0.41, -0.197, -1.90695, -1.51383, 27.1202], [1447.0, -0.41, -0.197, -1.91141, -1.51117, 27.20343], [1450.0, -0.41, -0.197, -1.91569, -1.50754, 27.29388], [1453.0, -0.4114, -0.197, -1.91913, -1.50234, 27.38966], [1456.0, -0.41559, -0.197, -1.921, -1.49501, 27.48868], [1459.0, -0.42258, -0.197, -1.92, -1.48522, 27.58876], [1462.0, -0.43236, -0.197, -1.91375, -1.4726, 27.6879], [1465.0, -0.44494, -0.197, -1.90039, -1.45645, 27.78437], [1468.0, -0.46032, -0.197, -1.87796, -1.43578, 27.87682], [1471.0, -0.47849, -0.197, -1.8449, -1.40976, 27.96423], [1474.0, -0.49946, -0.197, -1.8001, -1.37762, 28.04589], [1477.0, -0.52322, -0.197, -1.74277, -1.33867, 28.12132], [1480.0, -0.54978, -0.197, -1.67256, -1.29241, 28.19015], [1483.0, -0.57913, -0.19697, -1.58948, -1.23857, 28.25203], [1486.0, -0.61128, -0.19657, -1.49367, -1.17718, 28.30655], [1489.0, -0.64622, -0.19569, -1.38536, -1.10869, 28.353], [1492.0, -0.68396, -0.19432, -1.26486, -1.03367, 28.38979], [1495.0, -0.7245, -0.19248, -1.13269, -0.95314, 28.41503], [1498.0, -0.76652, -0.19015, -0.98982, -0.86794, 28.42578], [1501.0, -0.80855, -0.18734, -0.83795, -0.7787, 28.44987], [1504.0, -0.85058, -0.18405, -0.67977, -0.68598, 28.52337], [1507.0, -0.8926, -0.18028, -0.5191, -0.5903, 28.50545], [1510.0, -0.93463, -0.17602, -0.36079, -0.49222, 28.36665], [1513.0, -0.97665, -0.17129, -0.21003, -0.39254, 28.08906], [1516.0, -1.01868, -0.16607, -0.07243, -0.29238, 27.89468], [1519.0, -1.06071, -0.16038, 0.04683, -0.19332, 27.63847], [1522.0, -1.10273, -0.15456, 0.14359, -0.09732, 27.31443], [1525.0, -1.14476, -0.14873, 0.21505, -0.00661, 26.92038], [1528.0, -1.18679, -0.1429, 0.26029, 0.07655, 26.45903], [1531.0, -1.22881, -0.13707, 0.28061, 0.15019, 25.9396], [1534.0, -1.27084, -0.13125, 0.27911, 0.21281, 25.37712], [1537.0, -1.31286, -0.12542, 0.26047, 0.26358, 24.79176], [1540.0, -1.35489, -0.11959, 0.23037, 0.30229, 24.20693], [1543.0, -1.39692, -0.11376, 0.1951, 0.32971, 23.64694], [1546.0, -1.43894, -0.10794, 0.16061, 0.34741, 23.13422], [1549.0, -1.48097, -0.10211, 0.1319, 0.35703, 22.68689], [1552.0, -1.523, -0.09628, 0.11389, 0.36009, 22.31696], [1555.0, -1.56502, -0.09045, 0.10997, 0.35795, 22.02949], [1558.0, -1.60705, -0.08463, 0.12223, 0.35207, 21.82279], [1561.0, -1.64907, -0.0788, 0.15121, 0.34348, 21.68946], [1564.0, -1.6911, -0.07297, 0.19594, 0.33277, 21.61812], [1567.0, -1.73313, -0.06714, 0.25443, 0.32016, 21.59536], [1570.0, -1.77515, -0.06132, 0.32402, 0.30553, 21.6075], [1573.0, -1.81718, -0.05549, 0.40152, 0.28853, 21.64211], [1576.0, -1.85921, -0.04966, 0.48368, 0.26876, 21.68894], [1579.0, -1.90123, -0.04383, 0.56742, 0.24564, 21.74047], [1582.0, -1.94326, -0.03801, 0.64988, 0.21882, 21.79117], [1585.0, -1.98528, -0.03218, 0.72858, 0.18773, 21.83777], [1588.0, -2.02731, -0.02635, 0.8014, 0.15196, 21.87871], [1591.0, -2.06934, -0.02052, 0.86663, 0.11146, 21.91252], [1594.0, -2.11136, -0.0147, 0.92296, 0.06647, 21.93842], [1597.0, -2.15339, -0.00887, 0.9695, 0.0175, 21.95769], [1600.0, -2.19542, -0.00304, 1.0055, -0.03469, 21.97164], [1603.0, -2.23744, 0.00279, 1.03094, -0.08917, 21.98129], [1606.0, -2.27947, 0.00861, 1.0462, -0.14485, 21.98883], [1609.0, -2.32149, 0.01444, 1.05194, -0.20063, 21.99099], [1612.0, -2.36284, 0.02022, 1.04913, -0.25541, 21.99199], [1615.0, -2.40151, 0.0256, 1.03895, -0.30821, 21.99067], [1618.0, -2.43738, 0.0305, 1.02278, -0.35816, 22.00249], [1621.0, -2.47046, 0.03491, 1.00205, -0.4046, 21.98083], [1624.0, -2.50075, 0.03885, 0.97822, -0.44706, 21.97145], [1627.0, -2.52824, 0.0423, 0.95265, -0.48524, 21.95847], [1630.0, -2.55293, 0.04527, 0.92658, -0.51902, 21.94152], [1633.0, -2.57483, 0.04776, 0.90103, -0.54846, 21.92025], [1636.0, -2.59393, 0.04976, 0.87684, -0.57364, 21.89446], [1639.0, -2.61024, 0.05129, 0.85465, -0.59484, 21.86421], [1642.0, -2.62375, 0.05233, 0.83483, -0.61241, 21.82979], [1645.0, -2.63447, 0.05289, 0.81756, -0.62672, 21.7918], [1648.0, -2.64239, 0.053, 0.80291, -0.63815, 21.75113], [1651.0, -2.64752, 0.053, 0.79077, -0.64712, 21.70884], [1654.0, -2.64984, 0.053, 0.78096, -0.65401, 21.66612], [1657.0, -2.65, 0.053, 0.77321, -0.65918, 21.62419], [1660.0, -2.65, 0.053, 0.76729, -0.66298, 21.58422], [1663.0, -2.65, 0.053, 0.76288, -0.66571, 21.54718], [1666.0, -2.65, 0.053, 0.75968, -0.66763, 21.51384], [1669.0, -2.65, 0.053, 0.75742, -0.66895, 21.4847]]
+const lens17=[[316.0, -0.08577, -0.05852, -0.14314, 0.60247, 21.40728], [319.0, -0.08092, -0.05341, -0.1432, 0.6032, 21.40875], [322.0, -0.0762, -0.04837, -0.1432, 0.60397, 21.41053], [325.0, -0.07163, -0.04342, -0.1431, 0.60475, 21.41265], [328.0, -0.06721, -0.03855, -0.14287, 0.60552, 21.41521], [331.0, -0.06295, -0.03377, -0.14247, 0.60624, 21.41833], [334.0, -0.05885, -0.02908, -0.14188, 0.60687, 21.42215], [337.0, -0.05437, -0.02449, -0.1411, 0.60742, 21.42682], [340.0, -0.04774, -0.01999, -0.14011, 0.60786, 21.43245], [343.0, -0.03882, -0.01561, -0.13894, 0.60818, 21.43912], [346.0, -0.02761, -0.01133, -0.13762, 0.60838, 21.44683], [349.0, -0.01413, -0.00716, -0.13617, 0.60846, 21.45549], [352.0, 0.0015, -0.00311, -0.13461, 0.60843, 21.46492], [355.0, 0.01751, 0.00082, -0.13295, 0.60827, 21.47484], [358.0, 0.0333, 0.00463, -0.13119, 0.60795, 21.48494], [361.0, 0.04888, 0.00831, -0.12928, 0.60742, 21.49481], [364.0, 0.06423, 0.01186, -0.1272, 0.60661, 21.50406], [367.0, 0.07935, 0.01527, -0.12489, 0.60542, 21.51238], [370.0, 0.09425, 0.01857, -0.1223, 0.60375, 21.51951], [373.0, 0.1089, 0.02173, -0.11941, 0.60151, 21.52527], [376.0, 0.1233, 0.02474, -0.11621, 0.59861, 21.52955], [379.0, 0.13744, 0.02759, -0.11274, 0.595, 21.53228], [382.0, 0.15131, 0.03028, -0.10906, 0.59069, 21.54571], [385.0, 0.16491, 0.03281, -0.10525, 0.58572, 21.53335], [388.0, 0.17823, 0.03517, -0.10143, 0.58019, 21.53184], [391.0, 0.19146, 0.03736, -0.0977, 0.57426, 21.52914], [394.0, 0.2041, 0.03938, -0.09418, 0.56811, 21.52544], [397.0, 0.21439, 0.04121, -0.09095, 0.56193, 21.52099], [400.0, 0.22222, 0.04287, -0.08811, 0.55593, 21.51611], [403.0, 0.22757, 0.04433, -0.0857, 0.5503, 21.51118], [406.0, 0.23045, 0.0456, -0.08374, 0.54516, 21.50658], [409.0, 0.231, 0.04668, -0.08226, 0.54062, 21.50267], [412.0, 0.23099, 0.04756, -0.08123, 0.53675, 21.49981], [415.0, 0.23079, 0.04823, -0.08068, 0.53356, 21.49825], [418.0, 0.23032, 0.0487, -0.08059, 0.53103, 21.49813], [421.0, 0.2296, 0.04895, -0.08094, 0.52908, 21.4995], [424.0, 0.22863, 0.049, -0.08173, 0.52763, 21.5023], [427.0, 0.22741, 0.049, -0.08298, 0.52655, 21.50637], [430.0, 0.22596, 0.049, -0.08468, 0.52576, 21.51149], [433.0, 0.22426, 0.049, -0.08683, 0.52513, 21.51738], [436.0, 0.22188, 0.049, -0.08946, 0.52455, 21.52377], [439.0, 0.21737, 0.049, -0.09257, 0.52392, 21.53039], [442.0, 0.21061, 0.049, -0.09614, 0.52325, 21.53705], [445.0, 0.20161, 0.049, -0.10013, 0.52257, 21.54359], [448.0, 0.19038, 0.049, -0.10447, 0.52202, 21.54986], [451.0, 0.17694, 0.049, -0.10907, 0.52179, 21.55716], [454.0, 0.1618, 0.049, -0.11381, 0.52214, 21.5662], [457.0, 0.14638, 0.049, -0.11858, 0.52331, 21.5773], [460.0, 0.13076, 0.049, -0.12324, 0.52551, 21.5918], [463.0, 0.11494, 0.049, -0.12769, 0.5289, 21.61142], [466.0, 0.09893, 0.049, -0.13182, 0.53373, 21.63818], [469.0, 0.08273, 0.049, -0.13555, 0.54016, 21.6743], [472.0, 0.06634, 0.049, -0.13881, 0.54813, 21.72199], [475.0, 0.04978, 0.049, -0.14156, 0.55748, 21.78317], [478.0, 0.03305, 0.049, -0.14377, 0.568, 21.85904], [481.0, 0.019, 0.049, -0.14545, 0.57954, 21.94983], [484.0, 0.01051, 0.049, -0.14659, 0.5922, 22.05453], [487.0, 0.00758, 0.049, -0.14722, 0.60603, 22.17078], [490.0, 0.01052, 0.049, -0.14736, 0.62101, 22.29505], [493.0, 0.01745, 0.049, -0.14703, 0.63704, 22.42257], [496.0, 0.02444, 0.049, -0.14626, 0.65381, 22.54676], [499.0, 0.03166, 0.049, -0.14507, 0.67078, 22.6631], [502.0, 0.04062, 0.049, -0.14348, 0.68716, 22.76663], [505.0, 0.05146, 0.049, -0.14152, 0.70199, 22.85303], [508.0, 0.06419, 0.049, -0.13922, 0.71424, 22.91892], [511.0, 0.07881, 0.049, -0.13664, 0.72295, 22.96193], [514.0, 0.09534, 0.049, -0.13386, 0.72743, 23.20039], [517.0, 0.11332, 0.049, -0.13099, 0.7274, 22.9796], [520.0, 0.13132, 0.049, -0.12815, 0.72305, 22.94409], [523.0, 0.14922, 0.049, -0.12547, 0.71503, 22.89027], [526.0, 0.1646, 0.049, -0.12308, 0.70435, 22.81512], [529.0, 0.1742, 0.049, -0.12112, 0.69219, 22.72155], [532.0, 0.17799, 0.049, -0.11968, 0.67973, 22.61335], [535.0, 0.17597, 0.049, -0.11883, 0.66802, 22.49517], [538.0, 0.16944, 0.049, -0.11858, 0.65775, 22.37161], [541.0, 0.16251, 0.049, -0.11891, 0.64935, 22.24854], [544.0, 0.15551, 0.049, -0.11974, 0.64289, 22.13184], [547.0, 0.14846, 0.049, -0.12098, 0.63816, 22.02591], [550.0, 0.14134, 0.049, -0.12251, 0.63471, 21.93449], [553.0, 0.13416, 0.049, -0.12415, 0.63181, 21.8604], [556.0, 0.12694, 0.049, -0.12575, 0.6287, 21.80558], [559.0, 0.11966, 0.049, -0.12718, 0.62474, 21.77119], [562.0, 0.11227, 0.049, -0.12825, 0.61917, 21.75787], [565.0, 0.10471, 0.049, -0.12882, 0.61121, 21.7657], [568.0, 0.09711, 0.049, -0.12878, 0.60003, 21.79439], [571.0, 0.08947, 0.049, -0.12802, 0.58477, 21.84309], [574.0, 0.08181, 0.049, -0.12648, 0.5649, 21.91037], [577.0, 0.07412, 0.049, -0.12414, 0.54017, 21.9941], [580.0, 0.06641, 0.049, -0.1211, 0.5105, 22.09173], [583.0, 0.05868, 0.049, -0.11754, 0.47606, 22.20062], [586.0, 0.05095, 0.049, -0.11374, 0.43728, 22.31577], [589.0, 0.0432, 0.049, -0.11014, 0.39479, 22.43361], [592.0, 0.03545, 0.049, -0.10729, 0.3494, 22.55095], [595.0, 0.0277, 0.049, -0.1058, 0.30203, 22.66512], [598.0, 0.01996, 0.049, -0.10636, 0.25364, 22.77426], [601.0, 0.01222, 0.049, -0.10966, 0.20516, 22.87745], [604.0, 0.0045, 0.049, -0.11627, 0.15744, 22.97457], [607.0, -0.0032, 0.049, -0.12663, 0.11117, 23.06631], [610.0, -0.01103, 0.049, -0.141, 0.06688, 23.15389], [613.0, -0.0209, 0.049, -0.15944, 0.02484, 23.2388], [616.0, -0.03341, 0.049, -0.18187, -0.01486, 23.32255], [619.0, -0.04854, 0.049, -0.20805, -0.05237, 23.40657], [622.0, -0.0663, 0.049, -0.23775, -0.08799, 23.49194], [625.0, -0.08668, 0.049, -0.2707, -0.12215, 23.57932], [628.0, -0.10966, 0.049, -0.30671, -0.15539, 23.66938], [631.0, -0.13367, 0.049, -0.34575, -0.18831, 23.76257], [634.0, -0.15763, 0.049, -0.38789, -0.22146, 23.85914], [637.0, -0.18152, 0.049, -0.43334, -0.25537, 23.95923], [640.0, -0.20534, 0.049, -0.48247, -0.29046, 24.06302], [643.0, -0.2291, 0.049, -0.53564, -0.32708, 24.17071], [646.0, -0.25278, 0.049, -0.59326, -0.36549, 24.28232], [649.0, -0.27638, 0.049, -0.65567, -0.40588, 24.39774], [652.0, -0.2999, 0.049, -0.7231, -0.44835, 24.51672], [655.0, -0.32334, 0.049, -0.79562, -0.49298, 24.63885], [658.0, -0.34669, 0.049, -0.87312, -0.53982, 24.76365], [661.0, -0.36997, 0.049, -0.95524, -0.58885, 24.89059], [664.0, -0.39314, 0.049, -1.04139, -0.64005, 25.01911], [667.0, -0.41621, 0.049, -1.13067, -0.69337, 25.14879], [670.0, -0.43917, 0.049, -1.22202, -0.74863, 25.27939], [673.0, -0.46202, 0.049, -1.31421, -0.80567, 25.41091], [676.0, -0.48467, 0.049, -1.40588, -0.8643, 25.54362], [679.0, -0.50533, 0.049, -1.49571, -0.9243, 25.67801], [682.0, -0.52319, 0.049, -1.58249, -0.98533, 25.81473], [685.0, -0.53825, 0.049, -1.66515, -1.04703, 25.95442], [688.0, -0.55052, 0.049, -1.74287, -1.10896, 26.09761], [691.0, -0.55998, 0.049, -1.81517, -1.17063, 26.24468], [694.0, -0.56663, 0.049, -1.88178, -1.23154, 26.39564], [697.0, -0.5718, 0.049, -1.94271, -1.29118, 26.55008], [700.0, -0.57682, 0.049, -1.99817, -1.34908, 26.70731], [703.0, -0.58168, 0.049, -2.04848, -1.40483, 26.86649], [706.0, -0.58638, 0.049, -2.09405, -1.45816, 27.02665], [709.0, -0.59092, 0.049, -2.13527, -1.50891, 27.18699], [712.0, -0.59528, 0.049, -2.17255, -1.55705, 27.34647], [715.0, -0.59947, 0.049, -2.20615, -1.60268, 27.50397], [718.0, -0.60348, 0.049, -2.2362, -1.646, 27.65847], [721.0, -0.6073, 0.049, -2.26279, -1.6873, 27.80906], [724.0, -0.61094, 0.049, -2.28586, -1.72685, 27.95494], [727.0, -0.61438, 0.049, -2.30525, -1.76495, 28.09539], [730.0, -0.61763, 0.049, -2.32072, -1.80184, 28.22977], [733.0, -0.62067, 0.049, -2.33193, -1.83771, 28.35776], [736.0, -0.62351, 0.049, -2.33845, -1.87271, 28.47927], [739.0, -0.62614, 0.049, -2.33977, -1.90693, 28.59454], [742.0, -0.62856, 0.049, -2.33532, -1.94043, 28.70405], [745.0, -0.63076, 0.049, -2.32463, -1.97322, 28.80848], [748.0, -0.63273, 0.049, -2.30735, -2.00532, 28.90872], [751.0, -0.63447, 0.049, -2.28339, -2.03675, 29.0057], [754.0, -0.63598, 0.049, -2.25298, -2.06753, 29.10028], [757.0, -0.63726, 0.049, -2.21663, -2.09773, 29.19322], [760.0, -0.6383, 0.049, -2.17521, -2.12735, 29.28517], [763.0, -0.6391, 0.049, -2.12983, -2.15641, 29.37659], [766.0, -0.63964, 0.049, -2.08178, -2.18494, 29.46767], [769.0, -0.63994, 0.049, -2.0324, -2.21298, 29.5584], [772.0, -0.64, 0.049, -1.98294, -2.24055, 29.64846], [775.0, -0.64, 0.049, -1.9344, -2.26765, 29.73729], [778.0, -0.64, 0.049, -1.8876, -2.29428, 29.82408], [781.0, -0.64, 0.049, -1.84292, -2.32038, 29.90783], [784.0, -0.64, 0.049, -1.80056, -2.34587, 29.98753], [787.0, -0.64, 0.049, -1.77445, -2.37061, 30.06209], [790.0, -0.63996, 0.049, -1.72223, -2.39444, 30.13042], [793.0, -0.63983, 0.049, -1.68531, -2.41713, 30.19158], [796.0, -0.63961, 0.049, -1.649, -2.4384, 30.24491], [799.0, -0.63931, 0.04895, -1.61253, -2.45794, 30.29026], [802.0, -0.63893, 0.04884, -1.57521, -2.47541, 30.32786], [805.0, -0.63847, 0.04867, -1.53644, -2.49044, 30.358], [808.0, -0.63793, 0.04845, -1.49578, -2.50267, 30.38115], [811.0, -0.63731, 0.04817, -1.4531, -2.51177, 30.39792], [814.0, -0.63661, 0.04784, -1.40859, -2.51744, 30.42277], [817.0, -0.63584, 0.04745, -1.36271, -2.51945, 30.4336], [820.0, -0.635, 0.047, -1.31621, -2.51767, 30.43848], [823.0, -0.63408, 0.04651, -1.27002, -2.51203, 30.41635], [826.0, -0.63309, 0.04596, -1.22516, -2.50257, 30.40875], [829.0, -0.63203, 0.04535, -1.18253, -2.4894, 30.38877], [832.0, -0.63091, 0.0447, -1.14281, -2.4727, 30.36773], [835.0, -0.62971, 0.044, -1.10641, -2.45273, 30.33928], [838.0, -0.62845, 0.04325, -1.07345, -2.42978, 30.30248], [841.0, -0.62713, 0.04245, -1.04381, -2.40414, 30.25651], [844.0, -0.62575, 0.0416, -1.01717, -2.37616, 30.20062], [847.0, -0.62431, 0.04071, -0.99311, -2.34613, 30.1343], [850.0, -0.62282, 0.03978, -0.97114, -2.31436, 30.05729], [853.0, -0.62127, 0.0388, -0.95081, -2.28113, 29.96962], [856.0, -0.61966, 0.03777, -0.93174, -2.24665, 29.87153], [859.0, -0.618, 0.0367, -0.91362, -2.21115, 29.76345], [862.0, -0.61629, 0.03559, -0.89628, -2.1748, 29.64595], [865.0, -0.61452, 0.03444, -0.87954, -2.13775, 29.51963], [868.0, -0.6127, 0.03325, -0.86335, -2.10014, 29.38506], [871.0, -0.61083, 0.03201, -0.84756, -2.06207, 29.2429], [874.0, -0.60892, 0.03074, -0.83211, -2.02366, 29.09378], [877.0, -0.60696, 0.02943, -0.81696, -1.98501, 28.93831], [880.0, -0.60495, 0.02808, -0.80212, -1.94622, 28.77712], [883.0, -0.6029, 0.02669, -0.78756, -1.90744, 28.61096], [886.0, -0.60081, 0.02526, -0.77328, -1.8688, 28.44073], [889.0, -0.59867, 0.0238, -0.75925, -1.83048, 28.26758], [892.0, -0.5965, 0.0223, -0.74547, -1.79267, 28.09306], [895.0, -0.59429, 0.02077, -0.73194, -1.7556, 27.91885], [898.0, -0.59204, 0.0192, -0.71866, -1.71951, 27.7469], [901.0, -0.58975, 0.0176, -0.70564, -1.68465, 27.57939], [904.0, -0.58743, 0.01597, -0.69288, -1.65125, 27.41864], [907.0, -0.58508, 0.01431, -0.68036, -1.61955, 27.267], [910.0, -0.5827, 0.01261, -0.6681, -1.58975, 27.12663], [913.0, -0.58028, 0.01089, -0.65608, -1.56208, 26.99947], [916.0, -0.57784, 0.00914, -0.64429, -1.53673, 26.88706], [919.0, -0.57536, 0.00735, -0.63275, -1.51391, 26.79045], [922.0, -0.57283, 0.00551, -0.62144, -1.4938, 26.71017], [925.0, -0.57028, 0.00365, -0.6104, -1.47657, 26.64621], [928.0, -0.5677, 0.00176, -0.59966, -1.46239, 26.59805], [931.0, -0.56511, -0.00015, -0.58927, -1.45135, 26.56473], [934.0, -0.56249, -0.00209, -0.57933, -1.4435, 26.54489], [937.0, -0.55975, -0.00406, -0.56994, -1.43881, 26.53687], [940.0, -0.55659, -0.00605, -0.56121, -1.43715, 26.53886], [943.0, -0.55298, -0.00806, -0.55325, -1.43831, 26.54897], [946.0, -0.54892, -0.0101, -0.54617, -1.44198, 26.56531], [949.0, -0.54442, -0.01216, -0.54004, -1.44778, 26.58614], [952.0, -0.53947, -0.01423, -0.53488, -1.45529, 26.60989], [955.0, -0.53408, -0.01633, -0.53066, -1.46409, 26.63523], [958.0, -0.52825, -0.01845, -0.52732, -1.47374, 26.66102], [961.0, -0.52198, -0.02059, -0.52473, -1.48386, 26.68642], [964.0, -0.51527, -0.02274, -0.52272, -1.49409, 26.71086], [967.0, -0.50813, -0.02492, -0.52112, -1.50413, 26.734], [970.0, -0.50054, -0.0271, -0.51974, -1.51372, 26.75565], [973.0, -0.49253, -0.02931, -0.51841, -1.52265, 26.77574], [976.0, -0.48408, -0.03153, -0.51697, -1.53076, 26.79428], [979.0, -0.4752, -0.03376, -0.51531, -1.5379, 26.81137], [982.0, -0.4659, -0.03601, -0.51333, -1.54397, 26.82718], [985.0, -0.4565, -0.03827, -0.51097, -1.54888, 26.84188], [988.0, -0.44709, -0.04054, -0.50821, -1.55261, 26.85561], [991.0, -0.4377, -0.04282, -0.50502, -1.55515, 26.86849], [994.0, -0.42831, -0.04511, -0.50142, -1.55654, 26.88061], [997.0, -0.41892, -0.04741, -0.49741, -1.55684, 26.89202], [1000.0, -0.40955, -0.04972, -0.493, -1.55614, 26.90273], [1003.0, -0.40019, -0.05204, -0.48823, -1.55457, 26.91271], [1006.0, -0.39085, -0.05437, -0.48312, -1.55227, 26.92192], [1009.0, -0.38152, -0.0567, -0.4777, -1.54939, 26.93028], [1012.0, -0.3722, -0.05904, -0.47199, -1.5461, 26.93776], [1015.0, -0.3629, -0.06138, -0.46602, -1.54254, 26.94431], [1018.0, -0.35362, -0.06373, -0.45981, -1.53884, 26.94992], [1021.0, -0.34436, -0.06608, -0.45338, -1.53514, 26.95463], [1024.0, -0.33512, -0.06844, -0.44675, -1.53152, 26.95848], [1027.0, -0.3259, -0.07079, -0.43995, -1.52807, 26.96154], [1030.0, -0.31671, -0.07315, -0.43298, -1.52485, 26.9639], [1033.0, -0.30754, -0.07551, -0.42588, -1.52191, 26.96565], [1036.0, -0.2984, -0.07786, -0.41865, -1.51929, 26.96688], [1039.0, -0.28929, -0.08022, -0.41131, -1.51701, 26.96809], [1042.0, -0.28021, -0.08257, -0.40388, -1.51508, 26.96963], [1045.0, -0.27117, -0.08492, -0.39636, -1.51351, 26.96963], [1048.0, -0.26215, -0.08727, -0.38877, -1.51232, 26.96812], [1051.0, -0.25317, -0.08961, -0.38113, -1.5115, 26.96704], [1054.0, -0.24423, -0.09195, -0.37344, -1.51106, 26.9659], [1057.0, -0.23532, -0.09428, -0.3657, -1.51099, 26.96425], [1060.0, -0.22645, -0.09661, -0.35793, -1.51131, 26.96201], [1063.0, -0.21762, -0.09893, -0.35013, -1.512, 26.95906], [1066.0, -0.20884, -0.10124, -0.3423, -1.51307, 26.9553], [1069.0, -0.20009, -0.10354, -0.33446, -1.51451, 26.9506], [1072.0, -0.19139, -0.10583, -0.32662, -1.51632, 26.94486], [1075.0, -0.18274, -0.10811, -0.31878, -1.5185, 26.93799], [1078.0, -0.17413, -0.11038, -0.31096, -1.52104, 26.92989], [1081.0, -0.16558, -0.11263, -0.30318, -1.52394, 26.9205], [1084.0, -0.15707, -0.11488, -0.29547, -1.52718, 26.90978], [1087.0, -0.14861, -0.11711, -0.28786, -1.53075, 26.89769], [1090.0, -0.14021, -0.11933, -0.28038, -1.53463, 26.8842], [1093.0, -0.13186, -0.12153, -0.27309, -1.5388, 26.86933], [1096.0, -0.12357, -0.12371, -0.26604, -1.54325, 26.8531], [1099.0, -0.11533, -0.12588, -0.25928, -1.54793, 26.83553], [1102.0, -0.1074, -0.12803, -0.25286, -1.55284, 26.8167], [1105.0, -0.09996, -0.13017, -0.24682, -1.55794, 26.79666], [1108.0, -0.09302, -0.13228, -0.24121, -1.56319, 26.77551], [1111.0, -0.08656, -0.13437, -0.23606, -1.56857, 26.75335], [1114.0, -0.08061, -0.13645, -0.23139, -1.57405, 26.73027], [1117.0, -0.07515, -0.1385, -0.22721, -1.57961, 26.7064], [1120.0, -0.07019, -0.14053, -0.22351, -1.58521, 26.68186], [1123.0, -0.06573, -0.14254, -0.22029, -1.59083, 26.65677], [1126.0, -0.06177, -0.14452, -0.21753, -1.59646, 26.63124], [1129.0, -0.05833, -0.14645, -0.21522, -1.60208, 26.6054], [1132.0, -0.05539, -0.14837, -0.21333, -1.60768, 26.57935], [1135.0, -0.05295, -0.15025, -0.21183, -1.61325, 26.5532], [1138.0, -0.05102, -0.15211, -0.21069, -1.61878, 26.52703], [1141.0, -0.04959, -0.15395, -0.20988, -1.62428, 26.50095], [1144.0, -0.04868, -0.15576, -0.20936, -1.62975, 26.47501], [1147.0, -0.04818, -0.15754, -0.2091, -1.63519, 26.44928], [1150.0, -0.04778, -0.15929, -0.20906, -1.64061, 26.4238], [1153.0, -0.04746, -0.16101, -0.20923, -1.64602, 26.39859], [1156.0, -0.04722, -0.1627, -0.20956, -1.65142, 26.37368], [1159.0, -0.04707, -0.16436, -0.21006, -1.65682, 26.34907], [1162.0, -0.047, -0.16598, -0.21072, -1.66222, 26.32476], [1165.0, -0.047, -0.16758, -0.21157, -1.66761, 26.30077], [1168.0, -0.047, -0.16914, -0.21264, -1.67298, 26.27709], [1171.0, -0.047, -0.17066, -0.214, -1.67832, 26.25373], [1174.0, -0.047, -0.17215, -0.21574, -1.6836, 26.23071], [1177.0, -0.047, -0.17361, -0.21797, -1.68879, 26.20808], [1180.0, -0.047, -0.17503, -0.22084, -1.69385, 26.18592], [1183.0, -0.047, -0.17641, -0.22449, -1.69874, 26.1643], [1186.0, -0.04703, -0.17776, -0.22909, -1.7034, 26.14333], [1189.0, -0.04749, -0.17907, -0.23478, -1.7078, 26.12313], [1192.0, -0.0485, -0.18035, -0.24172, -1.71187, 26.10385], [1195.0, -0.05006, -0.18159, -0.25001, -1.71556, 26.08567], [1198.0, -0.05217, -0.18279, -0.25975, -1.71883, 26.06877], [1201.0, -0.05483, -0.18395, -0.27097, -1.72163, 26.05338], [1204.0, -0.05804, -0.18506, -0.28369, -1.72392, 26.03973], [1207.0, -0.0618, -0.18613, -0.29788, -1.72569, 26.02806], [1210.0, -0.06611, -0.18715, -0.31346, -1.72692, 26.01863], [1213.0, -0.07097, -0.18813, -0.33035, -1.7276, 26.01168], [1216.0, -0.07638, -0.18906, -0.3484, -1.72774, 26.00742], [1219.0, -0.08234, -0.18994, -0.36745, -1.72737, 26.00605], [1222.0, -0.08885, -0.19078, -0.38731, -1.72649, 26.00774], [1225.0, -0.09592, -0.19157, -0.4078, -1.72515, 26.01261], [1228.0, -0.1034, -0.1923, -0.4287, -1.72338, 26.02069], [1231.0, -0.1109, -0.19299, -0.44981, -1.72121, 26.03197], [1234.0, -0.11841, -0.19362, -0.47096, -1.71868, 26.04642], [1237.0, -0.12592, -0.1942, -0.49199, -1.71583, 26.06404], [1240.0, -0.13342, -0.19473, -0.51278, -1.71267, 26.08467], [1243.0, -0.14093, -0.19521, -0.53323, -1.70925, 26.10816], [1246.0, -0.14843, -0.19563, -0.55333, -1.70557, 26.13427], [1249.0, -0.15594, -0.196, -0.57327, -1.70165, 26.16262], [1252.0, -0.16345, -0.19631, -0.59313, -1.69752, 26.19279], [1255.0, -0.17095, -0.19656, -0.61304, -1.69318, 26.22423], [1258.0, -0.17846, -0.19676, -0.63323, -1.68864, 26.25636], [1261.0, -0.18596, -0.1969, -0.654, -1.68392, 26.28854], [1264.0, -0.19347, -0.19698, -0.67569, -1.67903, 26.32017], [1267.0, -0.20098, -0.197, -0.69868, -1.67397, 26.35068], [1270.0, -0.20848, -0.197, -0.72335, -1.66878, 26.37964], [1273.0, -0.21599, -0.197, -0.75007, -1.66345, 26.40673], [1276.0, -0.2235, -0.197, -0.77907, -1.65801, 26.43182], [1279.0, -0.231, -0.197, -0.81048, -1.65248, 26.4549], [1282.0, -0.23851, -0.197, -0.84418, -1.64688, 26.47615], [1285.0, -0.24601, -0.197, -0.87987, -1.64122, 26.49587], [1288.0, -0.25352, -0.197, -0.91699, -1.63552, 26.51443], [1291.0, -0.26103, -0.197, -0.95481, -1.6298, 26.53225], [1294.0, -0.26853, -0.197, -0.99249, -1.62407, 26.54971], [1297.0, -0.27604, -0.197, -1.02917, -1.61834, 26.56721], [1300.0, -0.28355, -0.197, -1.06411, -1.61262, 26.58498], [1303.0, -0.29105, -0.197, -1.09678, -1.60693, 26.60315], [1306.0, -0.29856, -0.197, -1.12687, -1.60127, 26.62167], [1309.0, -0.30606, -0.197, -1.15442, -1.59565, 26.6404], [1312.0, -0.31357, -0.197, -1.17974, -1.59009, 26.65915], [1315.0, -0.32108, -0.197, -1.20339, -1.5846, 26.67775], [1318.0, -0.32858, -0.197, -1.22613, -1.5792, 26.69603], [1321.0, -0.33609, -0.197, -1.24879, -1.57391, 26.71384], [1324.0, -0.3436, -0.197, -1.27222, -1.56876, 26.73109], [1327.0, -0.3511, -0.197, -1.2972, -1.56376, 26.74781], [1330.0, -0.35861, -0.197, -1.32439, -1.55895, 26.76401], [1333.0, -0.36585, -0.197, -1.35421, -1.55437, 26.77973], [1336.0, -0.37255, -0.197, -1.38683, -1.55003, 26.79493], [1339.0, -0.37869, -0.197, -1.4223, -1.54596, 26.80952], [1342.0, -0.38429, -0.197, -1.46042, -1.54219, 26.82333], [1345.0, -0.38933, -0.197, -1.50068, -1.53873, 26.83613], [1348.0, -0.39383, -0.197, -1.54232, -1.5356, 26.84769], [1351.0, -0.39777, -0.197, -1.58446, -1.5328, 26.85774], [1354.0, -0.40116, -0.197, -1.62615, -1.53034, 26.86614], [1357.0, -0.40401, -0.197, -1.66639, -1.5282, 26.87278], [1360.0, -0.4063, -0.197, -1.70426, -1.52637, 26.87762], [1363.0, -0.40804, -0.197, -1.73897, -1.52484, 26.8885], [1366.0, -0.40924, -0.197, -1.76993, -1.52358, 26.89412], [1369.0, -0.40988, -0.197, -1.7968, -1.52257, 26.88142], [1372.0, -0.41, -0.197, -1.81946, -1.52177, 26.87916], [1375.0, -0.41, -0.197, -1.83801, -1.52115, 26.87519], [1378.0, -0.41, -0.197, -1.85275, -1.52069, 26.86953], [1381.0, -0.41, -0.197, -1.8641, -1.52036, 26.86226], [1384.0, -0.41, -0.197, -1.87257, -1.52012, 26.85349], [1387.0, -0.41, -0.197, -1.87869, -1.51995, 26.84346], [1390.0, -0.41, -0.197, -1.88295, -1.51984, 26.8325], [1393.0, -0.41, -0.197, -1.88581, -1.51977, 26.82105], [1396.0, -0.41, -0.197, -1.88765, -1.51973, 26.8096], [1399.0, -0.41, -0.197, -1.88877, -1.5197, 26.79863], [1402.0, -0.41, -0.197, -1.88941, -1.51969, 26.78867], [1405.0, -0.41, -0.197, -1.88975, -1.51968, 26.78026], [1408.0, -0.41, -0.197, -1.8899, -1.51968, 26.774], [1411.0, -0.41, -0.197, -1.88997, -1.51968, 26.77047], [1414.0, -0.41, -0.197, -1.89002, -1.51967, 26.7703], [1417.0, -0.41, -0.197, -1.89009, -1.51965, 26.77426], [1420.0, -0.41, -0.197, -1.89025, -1.51961, 26.78279], [1423.0, -0.41, -0.197, -1.89057, -1.51952, 26.79667], [1426.0, -0.41, -0.197, -1.89113, -1.51937, 26.81701], [1429.0, -0.41, -0.197, -1.89207, -1.51912, 26.84475], [1432.0, -0.41, -0.197, -1.89356, -1.51871, 26.88078], [1435.0, -0.41, -0.197, -1.89586, -1.51809, 26.92591], [1438.0, -0.41, -0.197, -1.89897, -1.51715, 26.98065], [1441.0, -0.41, -0.197, -1.90272, -1.51577, 27.04561], [1444.0, -0.41, -0.197, -1.90695, -1.51383, 27.1202], [1447.0, -0.41, -0.197, -1.91141, -1.51117, 27.20343], [1450.0, -0.41, -0.197, -1.91569, -1.50754, 27.29388], [1453.0, -0.4114, -0.197, -1.91913, -1.50234, 27.38966], [1456.0, -0.41559, -0.197, -1.921, -1.49501, 27.48868], [1459.0, -0.42258, -0.197, -1.92, -1.48522, 27.58876], [1462.0, -0.43236, -0.197, -1.91375, -1.4726, 27.6879], [1465.0, -0.44494, -0.197, -1.90039, -1.45645, 27.78437], [1468.0, -0.46032, -0.197, -1.87796, -1.43578, 27.87682], [1471.0, -0.47849, -0.197, -1.8449, -1.40976, 27.96423], [1474.0, -0.49946, -0.197, -1.8001, -1.37762, 28.04589], [1477.0, -0.52322, -0.197, -1.74277, -1.33867, 28.12132], [1480.0, -0.54978, -0.197, -1.67256, -1.29241, 28.19015], [1483.0, -0.57913, -0.19697, -1.58948, -1.23857, 28.25203], [1486.0, -0.61128, -0.19657, -1.49367, -1.17718, 28.30655], [1489.0, -0.64622, -0.19569, -1.38536, -1.10869, 28.353], [1492.0, -0.68396, -0.19432, -1.26486, -1.03367, 28.38979], [1495.0, -0.7245, -0.19248, -1.13269, -0.95314, 28.41503], [1498.0, -0.76652, -0.19015, -0.98982, -0.86794, 28.42578], [1501.0, -0.80855, -0.18734, -0.83795, -0.7787, 28.44987], [1504.0, -0.85058, -0.18405, -0.67977, -0.68598, 28.52337], [1507.0, -0.8926, -0.18028, -0.5191, -0.5903, 28.50545], [1510.0, -0.93463, -0.17602, -0.36079, -0.49222, 28.36665], [1513.0, -0.97665, -0.17129, -0.21003, -0.39254, 28.08906], [1516.0, -1.01868, -0.16607, -0.07243, -0.29238, 27.89468], [1519.0, -1.06071, -0.16038, 0.04683, -0.19332, 27.63847], [1522.0, -1.10273, -0.15456, 0.14359, -0.09732, 27.31443], [1525.0, -1.14476, -0.14873, 0.21505, -0.00661, 26.92038], [1528.0, -1.18679, -0.1429, 0.26029, 0.07655, 26.45903], [1531.0, -1.22881, -0.13707, 0.28061, 0.15019, 25.9396], [1534.0, -1.27084, -0.13125, 0.27911, 0.21281, 25.37712], [1537.0, -1.31286, -0.12542, 0.26047, 0.26358, 24.79176], [1540.0, -1.35489, -0.11959, 0.23037, 0.30229, 24.20693], [1543.0, -1.39692, -0.11376, 0.1951, 0.32971, 23.64694], [1546.0, -1.43894, -0.10794, 0.16061, 0.34741, 23.13422], [1549.0, -1.48097, -0.10211, 0.1319, 0.35703, 22.68689], [1552.0, -1.523, -0.09628, 0.11389, 0.36009, 22.31696], [1555.0, -1.56502, -0.09045, 0.10997, 0.35795, 22.02949], [1558.0, -1.60705, -0.08463, 0.12223, 0.35207, 21.82279], [1561.0, -1.64907, -0.0788, 0.15121, 0.34348, 21.68946], [1564.0, -1.6911, -0.07297, 0.19594, 0.33277, 21.61812], [1567.0, -1.73313, -0.06714, 0.25443, 0.32016, 21.59536], [1570.0, -1.77515, -0.06132, 0.32402, 0.30553, 21.6075], [1573.0, -1.81718, -0.05549, 0.40152, 0.28853, 21.64211], [1576.0, -1.85921, -0.04966, 0.48368, 0.26876, 21.68894], [1579.0, -1.90123, -0.04383, 0.56742, 0.24564, 21.74047], [1582.0, -1.94326, -0.03801, 0.64988, 0.21882, 21.79117], [1585.0, -1.98528, -0.03218, 0.72858, 0.18773, 21.83777], [1588.0, -2.02731, -0.02635, 0.8014, 0.15196, 21.87871], [1591.0, -2.06934, -0.02052, 0.86663, 0.11146, 21.91252], [1594.0, -2.11136, -0.0147, 0.92296, 0.06647, 21.93842], [1597.0, -2.15339, -0.00887, 0.9695, 0.0175, 21.95769], [1600.0, -2.19542, -0.00304, 1.0055, -0.03469, 21.97164], [1603.0, -2.23744, 0.00279, 1.03094, -0.08917, 21.98129], [1606.0, -2.27947, 0.00861, 1.0462, -0.14485, 21.98883], [1609.0, -2.32149, 0.01444, 1.05194, -0.20063, 21.99099], [1612.0, -2.36284, 0.02022, 1.04913, -0.25541, 21.99199], [1615.0, -2.40151, 0.0256, 1.03895, -0.30821, 21.99067], [1618.0, -2.43738, 0.0305, 1.02278, -0.35816, 22.00249], [1621.0, -2.47046, 0.03491, 1.00205, -0.4046, 21.98083], [1624.0, -2.50075, 0.03885, 0.97822, -0.44706, 21.97145], [1627.0, -2.52824, 0.0423, 0.95265, -0.48524, 21.95847], [1630.0, -2.55293, 0.04527, 0.92658, -0.51902, 21.94152], [1633.0, -2.57483, 0.04776, 0.90103, -0.54846, 21.92025], [1636.0, -2.59393, 0.04976, 0.87684, -0.57364, 21.89446], [1639.0, -2.61024, 0.05129, 0.85465, -0.59484, 21.86421], [1642.0, -2.62375, 0.05233, 0.83483, -0.61241, 21.82979], [1645.0, -2.63447, 0.05289, 0.81756, -0.62672, 21.7918], [1648.0, -2.64239, 0.053, 0.80291, -0.63815, 21.75113], [1651.0, -2.64752, 0.053, 0.79077, -0.64712, 21.70884], [1654.0, -2.64984, 0.053, 0.78096, -0.65401, 21.66612], [1657.0, -2.65, 0.053, 0.77321, -0.65918, 21.62419], [1660.0, -2.65, 0.053, 0.76729, -0.66298, 21.58422], [1663.0, -2.65, 0.053, 0.76288, -0.66571, 21.54718], [1666.0, -2.65, 0.053, 0.75968, -0.66763, 21.51384], [1669.0, -2.65, 0.053, 0.75742, -0.66895, 21.4847]]
 
 let abdomenCam22=false,handCam21=false,jointCam20=false,feetView=false,support17=null,flex17=0,kneeView=false;let current=261,locked=true,delta=0,tilt=0,magnify=1
 
@@ -6738,7 +7034,7 @@ function transform(n){for(let fn of knees17)fn(n);for(let fn of pulses17)fn(n);
  }
  yaw51.children[0].scale.y=(.054-waist16.position.y)/.054;yaw51.children[0].position.y=1.073+waist16.position.y*.5
 
- const stroke=clampAt(1106,1125)
+ const stroke=clampAt(1106,1125)-clampAt(1155,1171)
  core.position.z=1.016+.845*stroke
  const lock=clampAt(1125,1148)
  rotor12.rotation.z=pi/3*lock
@@ -7429,7 +7725,7 @@ function buildOrbitBatches(){
   const g=m.geometry,a=m.material,line=m.isLine
   if(!g||!a||m.isInstancedMesh||m.isSkinnedMesh||a.map||a.transparent||
      a.vertexColors||a.opacity!==1||m.layers.mask!==1||m.renderOrder!==0||
-     g.morphAttributes.position||g.attributes.position.isInterleavedBufferAttribute||
+     m.name==="Compression spring"||g.morphAttributes.position||g.attributes.position.isInterleavedBufferAttribute||
      (line?!a.isLineBasicMaterial:(!m.isMesh||!a.isMeshStandardMaterial||!g.attributes.normal||
         a.emissive.getHex()!==0||a.userData.finishIndex===undefined)))return
   const key=line?'ink':a.userData.finishIndex+' '+a.side

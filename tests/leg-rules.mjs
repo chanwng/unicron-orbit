@@ -26,6 +26,10 @@ export const parts = {
   'Calf side shell':    ['Greave wing','fixed',2],
   'Greave leaf':        ['Calf side shell','fixed',2],
   'Rear half shield':   ['Greave leaf','fixed',2],
+  'Calf spring bracket':['Greave','fixed',2],
+  'Instep bracket':     ['Split toe','fixed',2],
+  'Ankle damper':       ['Calf spring bracket','rotate X',2],
+  'Damper piston':      ['Ankle damper','slide Z',2],
   'Ankle fork':         ['Greave','fixed'],
   'Ankle bearing':      ['Ankle fork','fixed',2],
   'Ankle brake':        ['Ankle bearing','slide Z',2],
@@ -37,6 +41,10 @@ export const parts = {
 // These interfaces need separation even inside the same assembly tree.
 // Mounts, pin bores and bearing seats have separate alignment checks.
 export const separate = [
+  ['Hip edge frame','Hip axle'], ['Hip edge frame','Outer bearing'],
+  ['Hip edge frame','Pitch race'], ['Hip edge frame','Femoral shell'],
+  ['Pitch race','Outer bearing'], ['Dorsal socket','Docking collar'],
+  ['Steady pivot','Steady bush'],
   ['Femoral shell','Knee vent'],
   ['Femoral shell','Shin clevis'],
   ['Knee guide','Knee vent'],
@@ -80,4 +88,11 @@ export const separate = [
   ['Femoral swivel','Femoral swivel housing'], ['Femoral swivel','Hip pointer'],
   ['Belt spine','Side rib'], ['Side rib','Hip carriage'],
   ['Sternum reactor','Amber cover'], ['Reactor key','Chest slide']
+]
+
+// Sweep each of these assemblies against everything outside its own subtree.
+export const sweep = [
+  'Chest slide','Sliding crest','Waist carriage','Apron guide',
+  'Sector','Shield linkage','Calf spring bracket','Instep bracket',
+  'Shoulder steady','Hip edge frame','Waist bolster','Dorsal socket'
 ]

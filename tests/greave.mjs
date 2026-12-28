@@ -2,7 +2,7 @@
 // This checks surface crossings, not containment or contact between coplanar faces.
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
-import {parts,separate} from './leg-rules.mjs'
+import {sweep,parts,separate} from './leg-rules.mjs'
 import * as three from 'three'
 
 const stub = new Proxy(function(){}, {
@@ -46,6 +46,8 @@ function pierces(a,b,t) {
   // rotation. Reject such hits before dividing by the determinant.
   if (Math.abs(ray.direction.dot(t.getNormal(point)))<1e-10) return false
   if (!ray.intersectTriangle(t.a,t.b,t.c,false,point)) return false
+  // Tiny seam triangles on extruded rings can yield a hit outside the face.
+  if(t.bounds && t.bounds.distanceToPoint(point)>1e-8)return false
   const distance = point.distanceTo(a)
   return distance > 1e-7 && distance < length-1e-7
 }
@@ -77,6 +79,7 @@ assert(!target || target !== against,'Choose two different assemblies')
 
 assert(Number.isInteger(first) && Number.isInteger(last) && first >= 261 && first <= last && last <= 1700)
 const pairs = target ? [] : separate.map(([a,b])=>[named(a),named(b)])
+const tracked = target ? [] : sweep.flatMap(named)
 const feet = named('Calf standoff')
 assert.equal(feet.length,4)
 const rearPistons=named('back slide')
@@ -110,8 +113,92 @@ assert.equal(belts.length,18)
 assert.equal(spines.length,2)
 const origin=o=>o.getWorldPosition(new three.Vector3())
 const at=(o,x,y,z)=>o.localToWorld(new three.Vector3(x,y,z))
+const shocks=named('Ankle damper'), insteps=named('Instep bracket')
+const braces=named('Steady pivot'), races=named('Shoulder race')
+const linkages=named('Shield linkage'), clevises=named('Shield clevis')
+const catches=named('Wing catch'), hubs=named('Ring bearing'), seats=named('Ring saddle')
+const yaw=named('Waist pivot')[0], deck=[named('Service floor')[0].children[0],named('Waist bolster')[0].children[0]]
+const sectors=named('Sector')
+const doors=named('Chest slide'), crest=named('Sliding crest')[0]
+const cylinders=named('Apron cylinder'), shield=named('Waist shield')[0]
+assert.equal(doors.length,6)
+assert.equal(cylinders.length,2)
+assert.deepEqual([shocks.length,braces.length,linkages.length,catches.length,sectors.length],[4,4,2,6,8])
+function checkSupports(frame,tag){
+  for(const door of doors){
+    const pin=origin(door.getObjectByName('Chest knuckle'))
+    assert(pin.distanceTo(at(waist.parent,door.userData.side*.472,door.position.y,1.774))<1e-6,'Chest pin'+tag)
+    if(frame>=1194)assert(door.rotation.y===0 && reactor.position.z<=1.01601,'Chest open'+tag)
+  }
+  if(frame>=1147)assert(crest.position.y+.2845<1.25,'Crest too high'+tag)
+  if(frame>=1218)assert(Math.abs(crest.position.y-.362)<1e-6,'Crest unlatched'+tag)
+  for(const guide of cylinders){
+    assert.equal(guide.children.length,5)
+    let z=0
+    for(const tube of guide.children){
+      assert(tube.position.z>=z && tube.position.z-z<.104,'Apron guide stroke'+tag)
+      z=tube.position.z
+    }
+    const end=at(guide,0,0,z+.104)
+    const normal=new three.Vector3(0,0,1).transformDirection(guide.matrixWorld)
+    const seat=new three.Raycaster(end,normal,0,.0004)
+    assert(seat.intersectObject(shield.children[0],false).length,'Apron shoe detached'+tag)
+  }
+  for(const [i,shock] of shocks.entries()){
+    const piston=shock.getObjectByName('Damper piston')
+    assert(origin(piston).distanceTo(origin(insteps[i]))<1e-6,'Damper pin separated'+tag)
+    const stroke=piston.position.z
+    assert(stroke>1.76 && stroke<2.806,'Damper outside bore'+tag)
+    const wire=shock.getObjectByName('Compression spring').geometry.boundingBox
+    assert(Math.abs(wire.min.z-.3472)<1e-6 && Math.abs(wire.max.z-stroke+.3672)<1e-6,'Spring seat'+tag)
+  }
+  for(const [i,link] of linkages.entries()){
+    const arms=link.children
+    assert.equal(arms.length,6)
+    let pin=origin(legs[i].tip31)
+    for(const arm of arms){
+      assert(pin.distanceTo(origin(arm))<1e-6 && arm.rotation.x===0 && arm.rotation.y===0,'Shield pin'+tag)
+      const end=at(arm,.818,0,0)
+      assert(Math.abs(pin.distanceTo(end)-.818)<1e-6,'Shield lever resized'+tag)
+      pin=end
+    }
+    assert(pin.distanceTo(origin(clevises[i]))<1e-6,'Shield clevis'+tag)
+  }
+  for(const [i,pivot] of braces.entries()){
+    const tip=pivot.getObjectByName('Race follower')
+    const tubes=pivot.children.filter(o=>o.name==='Steady sleeve')
+    assert.equal(tubes.length,5)
+    let prev=.0593
+    for(const tube of tubes){
+      assert(tube.position.z>=prev && tube.position.z-prev<.114,'Shoulder sleeve disengaged'+tag)
+      prev=tube.position.z
+    }
+    assert(Math.abs(prev+.114+.0561-tip.position.z)<1e-6,'Follower seat'+tag)
+    if(frame>=1046 && frame<=1460){
+      const p=races[Math.floor(i/2)].worldToLocal(origin(tip))
+      assert(Math.abs(p.y)<1e-6 && Math.abs(p.length()-.9722)<1e-6,'Shoulder race contact'+tag)
+    }
+  }
+  for(const [i,hook] of catches.entries()){
+    const j=i%3, engage=j===0?969:985
+    if(j===2 || frame<=686 || frame>=engage+27)
+      assert(origin(hook).distanceTo(origin(seats[i]))<1e-6,'Wing unseated'+tag)
+    else if(frame>=737 && frame<=engage)
+      assert(origin(hook).distanceTo(origin(hubs[i]))<=1.54001,'Premature wing extension'+tag)
+  }
+  for(const {position:p} of sectors)
+    assert(Math.abs(p.z-.1072)<1e-6 && p.x===p.y && p.x>=0 && p.x<=.32301,'Iris travel'+tag)
+  const up=new three.Vector3(0,1,0).transformDirection(yaw.matrixWorld)
+  for(let i=0;i<24;i++){
+    const a=(i+.25)*Math.PI/12,x=.438*Math.cos(a),z=.438*Math.sin(a)
+    const top=new three.Raycaster(at(yaw,x,1.2709,z),up,0,.0004)
+    const bottom=new three.Raycaster(at(yaw,x,1.0461+waist.position.y,z),up.clone().negate(),0,.0004)
+    assert(top.intersectObjects(deck,false).length && bottom.intersectObject(waist,false).length,'Waist flange '+i+tag)
+  }
+}
 function connections(frame){
   const tag=' at F'+frame
+  checkSupports(frame,tag)
   for(const saddle of saddles){
     const pin=saddle.getObjectByName('Wrist tooth hinge')
     const tooth=pin.getObjectByName('Planet tooth')
@@ -350,6 +437,11 @@ function scan(group,exclude,frame,label,compare=others){
 assert.equal(legs.length,2)
 const frames = quick ? [261,317,331,341,351,365,370,391,438,461,491,517,518,550,570,676,710,762,842,888,909,960,997,1111,1116,1154,1168,1190,1399,1510,1700]
   : Array.from({length:last-first+1},(_,i)=>first+i)
+if(first!==261){
+  pose(261)
+  model.updateMatrixWorld(true)
+  checkJoints(261)
+}
 for(const n of frames){
   pose(n)
   model.updateMatrixWorld(true)
@@ -359,10 +451,11 @@ for(const n of frames){
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){
+    for(const unit of tracked)scan(unit,unit,n,unit.parent.name)
     for(const pad of feet)scan(pad,pad,n,'Calf support')
     for(const saddle of saddles)scan(saddle,saddle,n,'Wrist teeth')
   }
   for (const group of targets) scan(group,group,n,group.parent.name)
 }
-console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads, wrist teeth and '+pairs.length+' assembly pairs','crossings',against || '',count)
+console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads, wrist teeth, '+sweep.length+' swept groups and '+pairs.length+' assembly pairs','crossings',against || '',count)
 if (count) process.exitCode = 1
