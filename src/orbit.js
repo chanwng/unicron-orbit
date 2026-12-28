@@ -1144,7 +1144,29 @@ for(let sign of [-1,1]){
 
  let shin=group(thigh,'Greave',0,-2.409,0);shin.scale.set(.992,.992,.992);shin.rotation.x=.326
 
- loft(shin,D,[[-3.034,.923,.929,-.072],[-2.918,.97,1.011,-.096],[-.699,.797,.856],[-.315,.664,.691]],10,.548,19)
+ // The shin has a fixed front and six nested, open-ended metal sleeves.
+ // Their perimeter decreases toward the back so the side walls can slide
+ // past one another. Only the first and last rings have a closed face.
+ const casing=group(shin,'Greave housing')
+ const profile=[[.74,-2.755,.958],[.746,-2.68,.958],[.70,-.699,.908],[.56,-.56,.74]]
+ for(let j=0;j<=6;j++){
+  const outline=[...profile,...profile.slice().reverse().map(([x,y,z])=>[-x,y,z])]
+  const vertices=[],indices=[]
+  for(let back of [false,true])for(let [x,y,z] of outline){
+   const inset=.014*j
+   vertices.push([x*(1-inset),-1.7+(y+1.7)*(1-inset),z-(back?.293:0)-(j===0&&!back?.04:0)])
+  }
+  for(let i=0;i<8;i++){
+   const k=(i+1)%8
+   indices.push(i,i+8,k,k,i+8,k+8)
+  }
+  for(let i=1;i<7;i++){
+   if(j===0)indices.push(0,i,i+1)
+   if(j===6)indices.push(8,i+9,i+8)
+  }
+  obj(casing,geo(vertices,indices),j%2?0x394d60:D,0,0,-.218*j,19)
+ }
+
 
  let kneecap=group(shin,'Knee vent',0,-.193,.677)
 
@@ -1159,11 +1181,11 @@ for(let sign of [-1,1]){
 
  for(let s of [-1,1]){
 
- line(shin,N,[s*.67,-.584,.948],[s*.36,-1.277,.958],[s*.11,-1.449,.963],[s*.14,-2.824,.972])
+ line(shin,N,[s*.67,-.584,.948],[s*.36,-1.277,.958],[s*.11,-1.449,.963],[s*.14,-2.69,.972])
 
- plate(shin,B,s*.51,-2.79,.886,.29,.146,.079)
+ plate(shin,B,s*.51,-2.576,.886,.29,.146,.079)
 
- rod(shin,N,[s*.77,-1.12,0],[s*.99,-3.104,-.06],.11)}
+ rod(shin,N,[s*.77,-1.12,.779],[s*.81,-2.715,.802],.066)}
 
  for(let sign of [-1,1]){
 
@@ -1171,7 +1193,7 @@ for(let sign of [-1,1]){
 
  for(let j=0;j<5;j++)box(shin,N,sign*.448,-1.98-j*.077,.954+j*.006,.205,.035,.044,0)}
 
- plate(shin,B,0,-2.966,.954,1.255,.085,.071,.018)
+ plate(shin,B,0,-2.682,.954,1.255,.085,.071,.018)
 
  let boot=group(shin,'Split toe',0,-3.26,0);boot.rotation.x=-.096
 
@@ -2452,6 +2474,7 @@ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
  leg.position.y=-1.185-.147*(clampAt(700,753)-clampAt(821,887))-.16*(clampAt(1455,1486)-clampAt(1517,1547))+.623*(1-fall)
 
+ leg.rotation.y=0
  leg.rotation.x=-1.265*(1-fall)-.141*fall-(si?1.25:.32)*q(2464,2489)
 
  leg.rotation.z=.085-.16*(clampAt(1469,1490)-clampAt(1511,1532))+.108*fall+.22*Math.sin(fall*pi)+.21*fly
@@ -3803,6 +3826,8 @@ if(['flank','hip','calf','collar','sole'].includes(kind)){
  assembly.dock35={base,shoe,lug,hooks,finish,skin,far}
  couple35=(end,q)=>{
  base.position.copy(end);base.quaternion.copy(q)
+ if(kind==="hip")bed.position.z=-skin-.45*(1-clampAt(333,370))
+ if(kind==="calf")bed.position.z=-skin+.16*(clampAt(360,380)-clampAt(420,460))
  if(kind==='collar'){
  let backing=r.dock29.parent
  let dockSeat=side.worldToLocal(backing.localToWorld(new V((high?-.177:-.163)+.81*(1-clampAt(469,531)),high?.73:-1.4,high?1.105:.998)))
@@ -4615,6 +4640,9 @@ for(let r of rigs){
   box(frame48,B,0,.228*k,.104,1.942,.051,.055)
   for(let x of [-.926,.926])disc(frame48,G,x,.228*k,.137,.037,.022,8)
  }
+ // Bridge the rail bed to the pelvis through the full stow stroke.
+ plate(frame48,N,-1.17,0,.314,.562,.386,.758,.048)
+ plate(frame48,D,-1.004,0,.02,.154,.526,.236,.032)
  const fixed48=group(slide,'Hip guide',.324,-.468,-.689)
  plate(fixed48,N,0,0,-.025,.449,1.978,.123,.052)
  for(let k of [-1,1]){
@@ -4644,7 +4672,7 @@ for(let r of rigs){
  disc(rim48,N,.012,0,.09,.056,.012,16)
  disc(rim48,G,.012,0,.102,.037,.012,8)
  plate(runner48,D,.251,0,.008,.189,.229,.116,.023)
- rod(lift,N,[-.364,0,0],[.647,0,0],.309,.309,28)
+ const axle48=rod(lift,N,[-.364,0,0],[.647,0,0],.309,.309,28)
 
  let cheek=group(lift,'Outer bearing',.647,0,0)
 
@@ -4779,13 +4807,50 @@ for(let r of rigs){
   r.shin.position.z+=.67*intro39
   r.leg.position.y=Math.min(r.leg.position.y,-.755)+.129*compact50
   r.leg.position.x+=.82*(1-clampAt(382,432))-.08*(1-clampAt(322,350))+.154*(clampAt(375,395)-clampAt(466,504))
+  // Open the knee around the lower pin. Compensate at the hip so the
+  // stowed foot does not swing out through the planet surface.
+  const foldLimit=(176-36*clampAt(361,458))*pi/180
+  const unfold=Math.max(0,r.shin.rotation.x-foldLimit)
+  const pinBefore=r.shin.position.clone().multiply(r.leg.scale).applyQuaternion(r.leg.quaternion)
+  r.shin.rotation.x-=unfold
+  if(unfold>0)r.leg.rotateX(unfold)
+  const correction=pinBefore.sub(r.shin.position.clone().multiply(r.leg.scale).applyQuaternion(r.leg.quaternion))
+  r.leg.position.add(correction)
   const delta51=r.shin.position.clone().sub(knuckle29.position)
   const arc51=Math.acos(Math.min(1,delta51.length()/1.396))
   knuckle29.rotation.x=Math.atan2(-delta51.z,-delta51.y)-arc51
   second29.rotation.x=2*arc51
   slide.position.set(r.leg.position.x,0,-.015-.156*compact50-.47*intro39)
-  frame48.position.z=-.869-.156*compact50-.47*intro39
+  slide.position.z+=correction.z
+  frame48.position.z=slide.position.z-.854
 
+ // One linear stroke per sleeve, with the front plate fixed.
+ const travel48=.218-.12*(1-clampAt(342,371))-.09*intro39
+ const sleeves=r.shin.getObjectByName('Greave housing').children
+ for(let j=1;j<sleeves.length;j++)sleeves[j].position.z=-travel48*j
+ // Nest both tracks inside the pelvis until the folded greave clears.
+ const open48=clampAt(374,402)
+ const width48=.55+.45*open48
+ const trackX=.16+open48*(slide.position.x+.324-.16)
+ frame48.scale.x=.125+.875*open48
+ frame48.position.x=.17+1.356*open48
+ fixed48.scale.x=runner48.scale.x=rim48.scale.x=width48
+ fixed48.position.x=runner48.position.x=trackX-slide.position.x
+ rim48.position.x=runner48.position.x+.248*width48
+ // Extend the pin from the shoe only once the shin has passed below it.
+ const pinOut48=clampAt(355,378)
+ const pinStart48=.04+open48*(slide.position.x-.364-.04)
+ const pinEnd48=.18+pinOut48*(slide.position.x+.647-.18)
+ axle48.scale.y=(pinEnd48-pinStart48)/1.011
+ axle48.position.x=(pinStart48+pinEnd48)/2-slide.position.x
+ cheek.position.x=pinEnd48-slide.position.x
+ // The rotating front ring shares the bearing center throughout the pin stroke.
+ race.position.x=cheek.position.x
+ const lean=.18*(clampAt(364,374)-clampAt(397,426))
+ const rise=-.468-r.leg.position.y
+ fixed48.rotation.x=runner48.rotation.x=lean
+ fixed48.position.y=r.leg.position.y+rise*Math.cos(lean)+.155*Math.sin(lean)
+ fixed48.position.z=-.534+rise*Math.sin(lean)-.155*Math.cos(lean)
  lift.position.y=r.leg.position.y
  inner48.position.y=Math.max(-.346,lift.position.y+.468-.682)
 

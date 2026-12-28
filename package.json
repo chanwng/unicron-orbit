@@ -1,1 +1,15 @@
-{"name":"unicron-orbit","version":"52.1.0","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"three":"0.160.0"}}
+{
+  "name": "unicron-orbit",
+  "version": "52.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node tests/greave.mjs --quick",
+    "build": "node build.mjs",
+    "test": "node tests/greave.mjs 261 1700",
+    "inspect": "node tests/greave.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  }
+}
