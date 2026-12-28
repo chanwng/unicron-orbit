@@ -16,8 +16,12 @@ for(const tag of tags){
   const bridge=`
   const closeCamera=C.clone()
   const detailShin=rigs[1].shin
-  rigs[1].leg.traverse(o=>o.layers.enable(12))
+  rigs[1].leg.traverse(o=>{o.layers.enable(12);o.layers.enable(16)})
   for(const a of stacks){
+    if(a.kind==='flank' && a.carriage.parent.scale.x>0){
+      a.carriage.traverse(o=>o.layers.enable(16))
+      a.dock35?.base.traverse(o=>o.layers.enable(16))
+    }
     if(a.kind==='calf' && a.carriage.parent.scale.x>0){
       a.carriage.traverse(o=>o.layers.enable(12))
       a.dock35?.base.traverse(o=>o.layers.enable(12))
@@ -29,7 +33,7 @@ for(const tag of tags){
   }
   // Orthogonal load directions are easiest to read from in front of
   // the pin. Keep the full assembly in the existing bridge view.
-  const seatParts=['Clavicle stay','Clavicle carriage','Shoulder T rail','Captured saddle']
+  const seatParts=['Clavicle stay','Clavicle brace','Clavicle carriage','Shoulder T rail','Captured saddle']
   const hasSeat=S.getObjectByName('Clavicle stay') && S.getObjectByName('Clavicle carriage')
   if(hasSeat)for(const name of seatParts){
     S.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(14)))
@@ -44,7 +48,7 @@ for(const tag of tags){
     for(const rig of rigs)for(const m of rig.leg.children)
       if(m.isMesh && m.geometry.type==='CylinderGeometry')m.layers.enable(15)
   }
-  S.traverse(o=>{if(o.isLight)for(const layer of [12,13,14,15])o.layers.enable(layer)})
+  S.traverse(o=>{if(o.isLight)for(const layer of [12,13,14,15,16])o.layers.enable(layer)})
   closeCamera.layers.set(12)
   const reviewCamera=C.clone()
   const stations={
@@ -62,6 +66,8 @@ for(const tag of tags){
     elevation:[3.04,2.72,.86,2.04,-.13,-.07],
     bearing:[1.04,-1.19,.21,2.18,.54,-.14],
     fork:[1.04,-1.19,.02,1.95,.52,-.23],
+    reach:[-2.77,2.48,.4,5.05,.73,-.2],
+    flankMount:[.86,-.915,.096,4.74,2.91,-.055],
     retainer:[1.95,2.65,.659,1.56,-.81,-.5],
     seat:[2.005,2.595,.659,1.45,.07,-.065],
     bridge:[2.01,2.58,.66,1.44,.76,-.096],
@@ -92,9 +98,9 @@ for(const tag of tags){
     delta=x; tilt=y; magnify=z; show(n)
     if(stations[station]){
       const [u,v,w,range,az,alt]=stations[station]
-      const anchor=['damper','backplate','keeper','glow'].includes(station)?detailShin:
+      const anchor=station==='flankMount'?rigs[1].leg:['damper','backplate','keeper','glow'].includes(station)?detailShin:
         ['wrist','drive'].includes(station)?rigs[0].elbow:station==='lid'?rigs[1].elbow:trunk
-      reviewCamera.layers.set(station==='fork' && hasHip?15:['seat','retainer'].includes(station) && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
+      reviewCamera.layers.set(station==='flankMount'?16:station==='fork' && hasHip?15:['seat','retainer','reach'].includes(station) && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect

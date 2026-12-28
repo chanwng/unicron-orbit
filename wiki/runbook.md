@@ -32,14 +32,15 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 10.28초 | F518 | 화면에는 10.3초로 반올림된다. 옆에서 두 무릎 핀과 허벅지, 정강이 간격을 본다. |
 | 15.92초 | F659 | 어깨 위 두 받침이 레일에 닿고 분사가 끝난다. |
 | 16.52초 | F674 | 손목 안쪽의 모터 받침과 양쪽 레일이 맞물린 상태를 본다. |
+| 17.52초 | F699 | [허벅지 측면 장갑](http://127.0.0.1:8080/compare.html?view=flankMount)에서 겉판 체결 재생을 누른다. 다섯 장이 허벅지 받침에 결합한다. |
 | 21.9초 | F808~809 | [외곽 원호 받침](http://127.0.0.1:8080/compare.html?view=receiver)과 등판 위쪽 보조봉과 회색 판, 날개 받침, 주봉의 체결면을 각각 대조한다. |
 | 25.92초 | F909 | 종아리 뒤판에 겉판 지지대가 좌우 두 곳씩 닿는지 확인한다. |
 | 29.44초 | F997 | 정면의 원판과 회전한 허벅지의 각도를 구별한다. |
 | 35.72초 | F1154 | 전진한 코어의 잠금쇠와 프레임 지지대를 확인한다. |
-| 37.28~37.92초 | F1193~1209 | [어깨 지지대](http://127.0.0.1:8080/compare.html?view=retainer)의 상단 잠금쇠가 볼을 감싼다. 46.92~47.56초에는 역순으로 열린다. |
+| 37.28~37.92초 | F1193~1209 | [어깨 지지대](http://127.0.0.1:8080/compare.html?view=retainer)의 상단 잠금쇠가 볼을 감싼다. V52.26부터는 비행 중에도 닫혀 있다. |
 | 39.76초 | F1255 | [어깨 각도계](http://127.0.0.1:8080/compare.html?view=elevation)에서 견갑 재생으로 지침을 확인한다. [고관절 외부](http://127.0.0.1:8080/compare.html?view=bearing)와 [내부](http://127.0.0.1:8080/compare.html?view=fork)에서 표식과 포크를 구별한다. |
 | 40.76초 | F1280 | [어깨 받침](http://127.0.0.1:8080/compare.html?view=seat)이 양쪽 모두 팔 쪽으로 26° 기울고 고정 턱이 밑면을 받친다. [양쪽 정강이](http://127.0.0.1:8080/compare.html?view=lights) 위에는 각 다섯 칸이 파랗게 빛난다. |
-| 49.16초 | F1490 | 견갑은 발사관을 접고 어깨 축을 따라 젖혀진다. |
+| 49.16초 | F1490 | 견갑은 발사관을 접고 어깨 축을 따라 젖혀진다. [비행 중 지지대](http://127.0.0.1:8080/compare.html?view=reach)에서 견갑 재생을 누르면 잠금쇠와 관이 팔을 따라간다. |
 
 ## 자동 검사
 
@@ -60,7 +61,10 @@ npm run inspect -- 808 809 "Strut flange"
 npm run inspect -- 808 809 "Wing catch"
 npm run inspect -- 808 809 "Ring saddle"
 npm run inspect -- 1160 1194 "Clavicle stay"
-npm run inspect -- 1450 1496 "Clavicle carriage"
+npm run inspect -- 1450 1555 "Clavicle carriage"
+npm run inspect -- 1470 1550 "Clavicle brace"
+npm run inspect -- 460 505 "Flank spacer"
+npm run inspect -- 261 730 "Thigh plinth"
 npm run inspect -- 331 331
 npm run inspect -- 261 353 "Greave housing" "Split toe"
 npm run inspect -- 380 405 "Hip guide" "Greave housing"
