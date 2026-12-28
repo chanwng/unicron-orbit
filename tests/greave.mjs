@@ -101,6 +101,9 @@ for (const leg of legs) {
   }
 }
 const saddles=named('Wrist tooth saddle')
+const gauntlets=named('wrist 1'), mounts=named('Gauntlet seat')
+assert.deepEqual([gauntlets.length,mounts.length],[2,2])
+const gauntletFrames=[]
 assert.equal(saddles.length,8)
 const shoulderFrames=named('Articulated side frame')
 const trackTypes=['Sternum jack','Reactor support','Amber support']
@@ -121,15 +124,44 @@ assert.deepEqual([wells.length,cuffs.length,pads.length],[2,2,2])
 const catches=named('Wing catch'), hubs=named('Ring bearing'), seats=named('Ring saddle')
 const yaw=named('Waist pivot')[0], deck=[named('Service floor')[0].children[0],named('Waist bolster')[0].children[0]]
 const sectors=named('Sector')
+const spindles=named('Door spindle'), guides=named('Spindle guide')
+const stays=named('Clavicle stay'), balls=named('Clavicle ball')
+assert.deepEqual([spindles.length,guides.length,stays.length,balls.length],[2,4,2,2])
 const doors=named('Chest slide'), crest=named('Sliding crest')[0]
 const cylinders=named('Apron cylinder'), shield=named('Waist shield')[0]
 assert.equal(doors.length,6)
 assert.equal(cylinders.length,2)
 assert.deepEqual([shocks.length,braces.length,magazines.length,catches.length,sectors.length],[4,4,2,6,8])
 function checkSupports(frame,tag){
+  for(const [i,stay] of stays.entries()){
+    const head=stay.getObjectByName('Clavicle head')
+    const sleeves=stay.getObjectsByProperty('name','Clavicle sleeve')
+    assert.equal(sleeves.length,4)
+    let prev=0
+    for(const {position:p} of sleeves){
+      assert(p.x===0 && p.y===0 && p.z>=prev && p.z-prev<.141,'Clavicle stroke'+tag)
+      prev=p.z
+    }
+    const jaw=stay.getObjectByName('Clavicle trunnion')
+    assert(jaw.rotation.x===0 && jaw.rotation.y===0 && Math.abs(jaw.rotation.z)<.91,'Clavicle swivel'+tag)
+    if(frame>=761 && frame<=1456){
+      const p=head.worldToLocal(origin(balls[i]))
+      assert(Math.hypot(p.x,p.y)<1e-6 && Math.abs(p.z-.0003)<1e-6,'Front ball off axis'+tag)
+      const dir=new three.Vector3(0,0,1).transformDirection(head.matrixWorld)
+      const seat=new three.Raycaster(at(head,0,0,-.065),dir,0,.002)
+      assert(seat.intersectObject(balls[i].children[0],false).length,'Clavicle gap'+tag)
+    }
+  }
+  for(const [i,guide] of guides.entries()){
+    const spindle=spindles[Math.floor(i/2)]
+    const last=guide.children.at(-1)
+    const dz=spindle.position.z-guide.position.z-last.position.z
+    assert(Math.abs(dz-.2162)<1e-6 && last.position.z/4<.188,'Spindle support'+tag)
+  }
   for(const door of doors){
+    if(frame<=1167)assert(Math.abs(door.rotation.y)>1.33,'Early chest closure'+tag)
     const pin=origin(door.getObjectByName('Chest knuckle'))
-    assert(pin.distanceTo(at(waist.parent,door.userData.side*.472,door.position.y,1.774))<1e-6,'Chest pin'+tag)
+    assert(pin.distanceTo(at(waist.parent,door.userData.side*.472,door.position.y,spindles[door.userData.side>0?1:0].position.z))<1e-6,'Chest pin'+tag)
     if(frame>=1194)assert(door.rotation.y===0 && reactor.position.z<=1.01601,'Chest open'+tag)
   }
   if(frame>=1147)assert(crest.position.y+.2845<1.25,'Crest too high'+tag)
@@ -162,17 +194,31 @@ function checkSupports(frame,tag){
     assert.deepEqual([contacts.length,jets.length,tubes.length],[2,4,4])
     for(const tube of tubes){
       const dart=tube.getObjectByName('Rocket')
-      assert(dart.position.x===0 && dart.position.y===0 && dart.position.z===.1102,'Rocket off axis'+tag)
+      assert(dart.position.x===0 && dart.position.y===0 && dart.position.z===.1002,'Rocket off axis'+tag)
     }
-    if(frame>=1085 && frame<=1462){
+    const axle=pads[i].getObjectByName('Acromion axle')
+    const pivot=pads[i].getObjectByName('Pauldron pivot')
+    assert(origin(axle).distanceTo(origin(pivot))<1e-6,'Acromion axle'+tag)
+    assert(pivot.rotation.x===0 && pivot.rotation.y===0 && pivot.rotation.z>=-.86001 && pivot.rotation.z<=0,'Acromion travel'+tag)
+    if(frame>=1490)assert(Math.abs(pivot.rotation.z+.86)<1e-6,'Flight stop'+tag)
+    const pins=rack.getObjectsByProperty('name','Magazine spindle')
+    const banks=rack.getObjectsByProperty('name','Twin cradle')
+    assert.deepEqual([pins.length,banks.length],[2,2])
+    for(const [j,bank] of banks.entries()){
+      assert(origin(pins[j]).distanceTo(origin(bank))<1e-6 && bank.rotation.x===0 && bank.rotation.y===0,'Magazine pivot'+tag)
+      const turn=bank.rotation.z*(j?1:-1)
+      assert(turn>=0 && turn<=.28001,'Pod stop'+tag)
+      if(frame>=701 && frame<=1450)assert(Math.abs(turn-.28)<1e-6,'Pod not deployed'+tag)
+    }
+    if(frame>=659){
       assert(jets.every(j=>!j.visible),'Hot dock'+tag)
       const normal=new three.Vector3(0,0,-1).transformDirection(rack.matrixWorld)
       for(const shoe of contacts)for(const y of [-.17,0,.17]){
         const ray=new three.Raycaster(at(shoe,0,y,0),normal,0,.0004)
-        assert(ray.intersectObject(pads[i].children[0],false).length,'Pauldron contact'+tag)
+        assert(ray.intersectObject(pads[i].getObjectByName('Landing rail').children[0],false).length,'Pauldron contact'+tag)
       }
     }
-    if(frame===575 || frame===778 || frame>=1490)
+    if(frame===575)
       assert(jets.every(j=>j.visible && j.scale.y>0),'Unpowered pauldron'+tag)
   }
   for(const [i,cuff] of cuffs.entries()){
@@ -234,6 +280,21 @@ function checkSupports(frame,tag){
 function connections(frame){
   const tag=' at F'+frame
   checkSupports(frame,tag)
+  for(const [i,skin] of gauntlets.entries()){
+    // A rigid exterior panel must keep all 6 DOFs relative to the forearm.
+    const relative=mounts[i].parent.matrixWorld.clone().invert().multiply(skin.matrixWorld)
+    if(frame===261)gauntletFrames[i]=relative
+    assert(relative.elements.every((v,j)=>Math.abs(v-gauntletFrames[i].elements[j])<1e-6),'Loose forearm armour'+tag)
+    if(frame<=289){
+      const p=skin.geometry.attributes.position
+      for(let j=0;j<p.count/2;j++){
+        const v=new three.Vector3().fromBufferAttribute(p,j).applyMatrix4(skin.matrixWorld)
+        v.y-=.62
+        assert(Math.abs(v.length()-4.48)<1e-5,'Equatorial radius'+tag)
+        assert(Math.abs(v.x)>.014,'Crossed centre seam'+tag)
+      }
+    }
+  }
   for(const saddle of saddles){
     const pin=saddle.getObjectByName('Wrist tooth hinge')
     const tooth=pin.getObjectByName('Planet tooth')
@@ -341,6 +402,15 @@ function checkJoints(frame){
         const gap=land.distance+contact.distance-.04
         assert(gap>=-1e-7 && gap<=.0004,'Calf pad gap '+gap+' at F'+frame)
       }
+      for(const jaw of panel.getObjectsByProperty('name','Calf latch')){
+        const offset=Math.abs(jaw.position.x)
+        assert(offset>=.15699 && offset<=.22101,'Keeper travel at F'+frame)
+        if(frame>=924){
+          const toe=at(jaw,-Math.sign(jaw.position.x)*.05,0,-.1256)
+          const beam=new three.Raycaster(toe,direction,0,.0004)
+          assert(beam.intersectObject(pad.children[0],false).length,'Calf keeper loose at F'+frame)
+        }
+      }
       available.delete(pad)
     }
   }
@@ -432,14 +502,32 @@ function instances(item){
     return {mesh,matrix,box:mesh.geometry.boundingBox.clone().applyMatrix4(matrix)}
   })
 }
+function faceBlocks(tris){
+  const blocks=[]
+  for(let i=0;i<tris.length;i+=12){
+    const faces=tris.slice(i,i+12),bounds=new three.Box3()
+    for(const face of faces)bounds.union(face.bounds)
+    blocks.push({faces,bounds})
+  }
+  return blocks
+}
 function intersects(a,b){
   if(!a.box.intersectsBox(b.box))return false
   a.faces??=triangles(a.mesh,a.matrix)
   b.faces??=triangles(b.mesh,b.matrix)
-  for(const u of a.faces){
-    if(!u.bounds.intersectsBox(b.box))continue
-    for(const v of b.faces){
-      if(u.bounds.intersectsBox(v.bounds) && (crosses(u,v)||crosses(v,u)))return true
+  // Adjacent triangles in the castings share vertices. Cull whole runs
+  // before testing individual faces. This also handles instanced trim.
+  const blocks=item=>item.blocks??=faceBlocks(item.faces)
+  for(const left of blocks(a)){
+    if(!left.bounds.intersectsBox(b.box))continue
+    for(const right of blocks(b)){
+      if(!left.bounds.intersectsBox(right.bounds))continue
+      for(const u of left.faces){
+        if(!u.bounds.intersectsBox(right.bounds))continue
+        for(const v of right.faces){
+          if(u.bounds.intersectsBox(v.bounds) && (crosses(u,v)||crosses(v,u)))return true
+        }
+      }
     }
   }
   return false

@@ -79,7 +79,12 @@ export const separate = [
   ['Ankle pin','Claw'], ['Ankle fork','Greave front'],
   ['Elbow bearing','Folding web'], ['Ball cup','Race carriage'],
   ['Elbow bearing','Shoulder race'], ['Elbow bearing','Shoulder bowl'],
+  ['Shoulder','Breastplate'], ['Shoulder bowl','Breastplate'],
+  ['Shoulder','chest • guided hinge'], ['Shoulder bowl','chest • guided hinge'],
   ['Wrist collar','Wrist bezel'], ['Wrist vernier','Wrist bezel'],
+  ['Pauldron pivot','Acromion cheek'], ['Pauldron pivot','Acromion axle'],
+  ['Twin cradle','Pauldron magazine'], ['Pauldron jet','Pauldron magazine'],
+  ['Calf latch','Calf keeper'], ['Calf landing','Greave back'],
   ['Launch tube','Pauldron jet'], ['Rocket','Launch tube'],
   ['Sternum reactor','Telescoping sternum'], ['Sternum reactor','Chest slide'],
   ['Telescoping sternum','Chest slide'], ['Amber cover','Telescoping sternum'],
@@ -93,6 +98,7 @@ export const separate = [
 
 // Sweep each of these assemblies against everything outside its own subtree.
 export const sweep = [
+  'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Fist','Calf spring bracket','Instep bracket',
   'Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
