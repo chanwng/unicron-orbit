@@ -92,16 +92,19 @@ function inspect(leg,frame) {
   const pin = new three.Vector3().setFromMatrixPosition(leg.shin.matrixWorld)
   assert(tip.distanceTo(pin) < 1e-6, 'Knee follower lost its pin at '+frame)
   const housing = leg.shin.getObjectByName('Greave housing')
-  assert.equal(housing.children.length,7)
-  for (const [i,part] of housing.children.entries()) {
-    assert(part.scale.equals(new three.Vector3(1,1,1)))
-    assert.equal(part.position.x,0)
-    assert.equal(part.position.y,0)
-    if (!i) assert(part.position.z === 0)
-    else {
-      const stroke = housing.children[i-1].position.z - part.position.z
-      assert(stroke >= 0 && stroke < .293, 'Greave sleeve left its guide at '+frame)
-    }
+  const wings=housing.children.filter(o=>o.name==='Greave wing')
+  assert.equal(wings.length,2)
+  housing.traverse(part=>assert(part.scale.equals(new three.Vector3(1,1,1)),'Nonrigid greave'+tag))
+  for(const wing of wings){
+    const s=Math.sign(wing.position.x),leaf=wing.getObjectByName('Greave leaf')
+    assert(wing.position.equals(new three.Vector3(s*.682,-1.68,.739)), 'Wing pin moved'+tag)
+    assert(leaf.position.equals(new three.Vector3(0,0,-.638)), 'Leaf pin moved'+tag)
+    for(const joint of [wing,leaf]) assert(joint.rotation.x===0 && joint.rotation.z===0,'Hinge axis'+tag)
+    const tooth=leaf.localToWorld(new three.Vector3(-s*.691,0,0))
+    assert(s*housing.worldToLocal(tooth).x>-.0101, 'Locking tooth overtravel'+tag)
+    const edge=leaf.localToWorld(new three.Vector3(-s*.671,0,0))
+    const gap=s*housing.worldToLocal(edge).x
+    assert(gap>.009 && (frame<553 || gap<.012),'Rear seam'+tag)
   }
   if (!target) scan(housing,leg.shin,frame,leg.slide.parent.name)
 }

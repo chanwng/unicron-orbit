@@ -1144,30 +1144,45 @@ for(let sign of [-1,1]){
 
  let shin=group(thigh,'Greave',0,-2.409,0);shin.scale.set(.992,.992,.992);shin.rotation.x=.326
 
- // The shin has a fixed front and six nested, open-ended metal sleeves.
- // Their perimeter decreases toward the back so the side walls can slide
- // past one another. Only the first and last rings have a closed face.
+ // Two rigid side doors carry the two halves of the rear shield.
  const casing=group(shin,'Greave housing')
- const profile=[[.74,-2.755,.958],[.746,-2.68,.958],[.70,-.699,.908],[.56,-.56,.74]]
- for(let j=0;j<=6;j++){
-  const outline=[...profile,...profile.slice().reverse().map(([x,y,z])=>[-x,y,z])]
-  const vertices=[],indices=[]
-  for(let back of [false,true])for(let [x,y,z] of outline){
-   const inset=.014*j
-   vertices.push([x*(1-inset),-1.7+(y+1.7)*(1-inset),z-(back?.293:0)-(j===0&&!back?.04:0)])
+ const front=group(casing,'Greave front')
+ plate(front,D,0,-1.665,.86,1.446,2.15,.145,.135)
+ plate(front,N,0,-1.72,.782,.64,1.93,.011,.08)
+ for(const s of [-1,1]){
+  const wing=group(casing,'Greave wing',s*.682,-1.68,.739)
+  const leaf=group(wing,'Greave leaf',0,0,-.638)
+  const web=group(wing,'Greave side plate',0,0,-.319)
+  web.rotation.y=s*pi/2
+  plate(web,D,0,0,0,.54,1.976,.036,.06)
+  plate(web,N,0,-.035,.024,.411,1.59,.012,.05)
+  for(let i=-1;i<=1;i++)plate(web,B,0,i*.46,.034,.37,.385,.008,.039)
+  // Alternating hinge barrels wrap a common vertical axle.
+  for(const joint of [wing,leaf]){
+   rod(joint,N,[0,-1,0],[0,1,0],.033,.033,12)
+   for(const h of [-.82,0,.82]){
+    rod(joint,D,[0,h-.12,0],[0,h+.12,0],.052,.052,12)
+    rod(joint,O,[0,h+.12,0],[0,h+.15,0],.049,.049,12)
+   }
   }
-  for(let i=0;i<8;i++){
-   const k=(i+1)%8
-   indices.push(i,i+8,k,k,i+8,k+8)
+  const shield=group(leaf,'Rear half shield',-s*.379,0,0)
+  plate(shield,D,0,0,0,.584,1.964,.034,.061)
+  plate(shield,N,s*.018,0,-.022,.458,1.71,.01,.052)
+  plate(shield,B,s*.018,.206,-.032,.382,1.116,.01,.047)
+  for(let j=0;j<4;j++)box(shield,K,s*.018,-.449-j*.092,-.032,.319,.039,.01)
+  plate(shield,O,-s*.266,0,-.023,.035,1.81,.012,.01)
+  // Stagger the closing teeth, leaving clearance on the opposite edge.
+  for(let i=0;i<5;i++){
+   const y=-.79+.35*i+(s>0?.17:0)
+   box(shield,G,-s*.302,y,0,.020,.122,.026)
+   plate(shield,N,-s*.251,y,-.034,.071,.124,.012,.013)
   }
-  for(let i=1;i<7;i++){
-   if(j===0)indices.push(0,i,i+1)
-   if(j===6)indices.push(8,i+9,i+8)
+  for(const y of [-.772,.772])disc(shield,G,s*.2,y,-.032,.023,.01,8)
+  for(const y of [-.82,0,.82]){
+   box(web,N,0,y,0,.575,.085,.024)
+   box(leaf,N,-s*.068,y,0,.046,.085,.018)
   }
-  obj(casing,geo(vertices,indices),j%2?0x394d60:D,0,0,-.218*j,19)
  }
-
-
  let kneecap=group(shin,'Knee vent',0,-.193,.677)
 
  loft(kneecap,N,[[-.688,.751,.286],[.257,.734,.301],[.374,.537,.186]],10,.49)
@@ -4824,10 +4839,16 @@ for(let r of rigs){
   slide.position.z+=correction.z
   frame48.position.z=slide.position.z-.854
 
- // One linear stroke per sleeve, with the front plate fixed.
- const travel48=.218-.12*(1-clampAt(342,371))-.09*intro39
- const sleeves=r.shin.getObjectByName('Greave housing').children
- for(let j=1;j<sleeves.length;j++)sleeves[j].position.z=-travel48*j
+ // Outboard hinge first. Hold the two rear leaves apart until the
+ // leg clears the pelvis, then close them on the centre seam.
+ const wingAngle=1.325*(1-clampAt(347,403))
+ const latch=clampAt(488,553)
+ for(const wing of r.shin.getObjectByName('Greave housing').children){
+  const s=Math.sign(wing.position.x)
+  if(!s)continue
+  wing.rotation.y=s*wingAngle
+  wing.children[0].rotation.y=-s*(2*wingAngle+pi/2*(1-latch))
+ }
  // Nest both tracks inside the pelvis until the folded greave clears.
  const open48=clampAt(374,402)
  const width48=.55+.45*open48
