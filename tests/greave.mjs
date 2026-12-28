@@ -114,8 +114,10 @@ assert.equal(spines.length,2)
 const origin=o=>o.getWorldPosition(new three.Vector3())
 const at=(o,x,y,z)=>o.localToWorld(new three.Vector3(x,y,z))
 const shocks=named('Ankle damper'), insteps=named('Instep bracket')
-const braces=named('Steady pivot'), races=named('Shoulder race')
-const linkages=named('Shield linkage'), clevises=named('Shield clevis')
+const braces=named('Thrust pad'), races=named('Shoulder race')
+const magazines=named('Pauldron magazine'), pads=named('Pauldron saddle')
+const wells=named('Rotary well'), cuffs=named('Wrist bezel')
+assert.deepEqual([wells.length,cuffs.length,pads.length],[2,2,2])
 const catches=named('Wing catch'), hubs=named('Ring bearing'), seats=named('Ring saddle')
 const yaw=named('Waist pivot')[0], deck=[named('Service floor')[0].children[0],named('Waist bolster')[0].children[0]]
 const sectors=named('Sector')
@@ -123,7 +125,7 @@ const doors=named('Chest slide'), crest=named('Sliding crest')[0]
 const cylinders=named('Apron cylinder'), shield=named('Waist shield')[0]
 assert.equal(doors.length,6)
 assert.equal(cylinders.length,2)
-assert.deepEqual([shocks.length,braces.length,linkages.length,catches.length,sectors.length],[4,4,2,6,8])
+assert.deepEqual([shocks.length,braces.length,magazines.length,catches.length,sectors.length],[4,4,2,6,8])
 function checkSupports(frame,tag){
   for(const door of doors){
     const pin=origin(door.getObjectByName('Chest knuckle'))
@@ -152,32 +154,51 @@ function checkSupports(frame,tag){
     const wire=shock.getObjectByName('Compression spring').geometry.boundingBox
     assert(Math.abs(wire.min.z-.3472)<1e-6 && Math.abs(wire.max.z-stroke+.3672)<1e-6,'Spring seat'+tag)
   }
-  for(const [i,link] of linkages.entries()){
-    const arms=link.children
-    assert.equal(arms.length,6)
-    let pin=origin(legs[i].tip31)
-    for(const arm of arms){
-      assert(pin.distanceTo(origin(arm))<1e-6 && arm.rotation.x===0 && arm.rotation.y===0,'Shield pin'+tag)
-      const end=at(arm,.818,0,0)
-      assert(Math.abs(pin.distanceTo(end)-.818)<1e-6,'Shield lever resized'+tag)
-      pin=end
-    }
-    assert(pin.distanceTo(origin(clevises[i]))<1e-6,'Shield clevis'+tag)
-  }
-  for(const [i,pivot] of braces.entries()){
-    const tip=pivot.getObjectByName('Race follower')
-    const tubes=pivot.children.filter(o=>o.name==='Steady sleeve')
-    assert.equal(tubes.length,5)
-    let prev=.0593
+  for(const [i,rack] of magazines.entries()){
+    assert.equal(rack.parent.parent.name,'shoulder 3')
+    const contacts=rack.getObjectsByProperty('name','Pauldron contact')
+    const jets=rack.getObjectsByProperty('name','Pauldron exhaust')
+    const tubes=rack.getObjectsByProperty('name','Launch tube')
+    assert.deepEqual([contacts.length,jets.length,tubes.length],[2,4,4])
     for(const tube of tubes){
-      assert(tube.position.z>=prev && tube.position.z-prev<.114,'Shoulder sleeve disengaged'+tag)
-      prev=tube.position.z
+      const dart=tube.getObjectByName('Rocket')
+      assert(dart.position.x===0 && dart.position.y===0 && dart.position.z===.1102,'Rocket off axis'+tag)
     }
-    assert(Math.abs(prev+.114+.0561-tip.position.z)<1e-6,'Follower seat'+tag)
-    if(frame>=1046 && frame<=1460){
-      const p=races[Math.floor(i/2)].worldToLocal(origin(tip))
-      assert(Math.abs(p.y)<1e-6 && Math.abs(p.length()-.9722)<1e-6,'Shoulder race contact'+tag)
+    if(frame>=1085 && frame<=1462){
+      assert(jets.every(j=>!j.visible),'Hot dock'+tag)
+      const normal=new three.Vector3(0,0,-1).transformDirection(rack.matrixWorld)
+      for(const shoe of contacts)for(const y of [-.17,0,.17]){
+        const ray=new three.Raycaster(at(shoe,0,y,0),normal,0,.0004)
+        assert(ray.intersectObject(pads[i].children[0],false).length,'Pauldron contact'+tag)
+      }
     }
+    if(frame===575 || frame===778 || frame>=1490)
+      assert(jets.every(j=>j.visible && j.scale.y>0),'Unpowered pauldron'+tag)
+  }
+  for(const [i,cuff] of cuffs.entries()){
+    const mouths=cuff.getObjectsByProperty('name','Wrist vernier')
+    const jaws=cuff.getObjectsByProperty('name','Wrist collar')
+    assert.equal(jaws.length,2)
+    assert.equal(mouths.length,4)
+    assert.equal(new Set(mouths.map(({position:p})=>p.x+','+p.y)).size,4)
+    for(const {position:p} of mouths)
+      assert(Math.abs(p.x)===.748 && Math.abs(p.y)===.728 && p.z===.0001,'Displaced wrist nozzle'+tag)
+    const stroke=jaws[0].position.x*jaws[0].scale.x
+    for(const j of jaws)assert(j.position.y===0 && j.position.z===.0721 && stroke===j.scale.x*j.position.x && stroke>=0 && stroke<=.339,'Wrist slide'+tag)
+    if(frame<=(i?798:706))assert.equal(stroke,.339,'Early wrist clamp'+tag)
+    if(frame>=(i?808:714)){
+      assert.equal(stroke,0,'Open wrist clamp'+tag)
+      const hand=cuff.worldToLocal(origin(legs[i].hand))
+      assert(Math.hypot(hand.x,hand.y)<1e-6,'Off-axis wrist'+tag)
+    }
+  }
+  for(const [i,pad] of braces.entries()){
+    const race=races[Math.floor(i/2)]
+    const p=race.worldToLocal(at(pad,.865,0,0))
+    assert(Math.abs(Math.hypot(p.x,p.z)-.865)<1e-6 && Math.abs(p.y-(i%2?1:-1)*.0552)<1e-6,'Shoulder thrust pad'+tag)
+    const dir=new three.Vector3(0,i%2?-1:1,0).transformDirection(race.matrixWorld)
+    const contact=new three.Raycaster(at(pad,.865,0,0),dir,0,.0004)
+    assert(contact.intersectObject(race.getObjectByName('Shoulder T rail'),true).some(h=>h.object.isMesh),'Thrust clearance'+tag)
   }
   for(const [i,hook] of catches.entries()){
     const j=i%3, engage=j===0?969:985
@@ -188,6 +209,20 @@ function checkSupports(frame,tag){
   }
   for(const {position:p} of sectors)
     assert(Math.abs(p.z-.1072)<1e-6 && p.x===p.y && p.x>=0 && p.x<=.32301,'Iris travel'+tag)
+  // Check the actual closed aperture. The old sectors reached the stops
+  // with a chord across each arc and still exposed the centre gears.
+  if(frame<=355 || frame>=912)for(const well of wells){
+    const blades=well.getObjectsByProperty('name','Sector')
+    assert.equal(blades.length,4)
+    assert(blades.every(b=>b.position.x===0),'Iris not seated'+tag)
+    const metal=blades.map(b=>b.children[0])
+    const normal=new three.Vector3(0,0,-1).transformDirection(well.matrixWorld)
+    for(let j=0;j<12;j++)for(const r of [.001,.22,.452]){
+      const a=(j+.35)*Math.PI/6
+      const ray=new three.Raycaster(at(well,r*Math.cos(a),r*Math.sin(a),.15),normal,0,.046)
+      assert(ray.intersectObjects(metal,false).length,'Uncovered aperture'+tag)
+    }
+  }
   const up=new three.Vector3(0,1,0).transformDirection(yaw.matrixWorld)
   for(let i=0;i<24;i++){
     const a=(i+.25)*Math.PI/12,x=.438*Math.cos(a),z=.438*Math.sin(a)
@@ -300,7 +335,7 @@ function checkJoints(frame){
         const origin=pad.localToWorld(new three.Vector3(x,y,0))
         const intoPanel=new three.Raycaster(origin.clone().addScaledVector(direction,-.02),direction,0,.04)
         const intoPad=new three.Raycaster(origin.clone().addScaledVector(direction,.02),direction.clone().negate(),0,.04)
-        const land=intoPanel.intersectObject(panel,true).find(hit=>hit.object.isMesh)
+        const land=intoPanel.intersectObject(panel.parent,true).find(hit=>hit.object.isMesh)
         const contact=intoPad.intersectObject(pad,true).find(hit=>hit.object.isMesh)
         assert(land && contact,'Missing contact face at F'+frame)
         const gap=land.distance+contact.distance-.04
@@ -310,7 +345,7 @@ function checkJoints(frame){
     }
   }
 }
-const shields=named('Rear half shield')
+const shields=named('Calf landing')
 assert.equal(shields.length,4)
 let count = 0
 function inspect(leg,frame) {
@@ -348,19 +383,19 @@ function inspect(leg,frame) {
   const channel=guide.getObjectByName('Telescopic channel')
   assert(Math.abs(leg.lift.position.y-guide.position.y-channel.position.y)<.44,'Shoe left guide'+tag)
   const housing = leg.shin.getObjectByName('Greave housing')
-  const wings=housing.children.filter(o=>o.name==='Greave wing')
-  assert.equal(wings.length,2)
+  const back=housing.getObjectByName('Greave back')
+  assert(back.position.equals(new three.Vector3(0,-1.68,-.395)), 'Calf depth'+tag)
   housing.traverse(part=>assert(part.scale.equals(new three.Vector3(1,1,1)),'Nonrigid greave'+tag))
-  for(const wing of wings){
-    const s=Math.sign(wing.position.x),leaf=wing.getObjectByName('Greave leaf')
-    assert(wing.position.equals(new three.Vector3(s*.682,-1.68,.631)), 'Wing pin moved'+tag)
-    assert(leaf.position.x===0 && leaf.position.y===0 && -leaf.position.z>=.638 && -leaf.position.z<=1.091, 'Rear hinge left guide'+tag)
-    assert(wing.rotation.y===0 && leaf.rotation.y===0 && Math.abs(leaf.position.z+1.026)<1e-8,'Calf flattened'+tag)
-    const tooth=leaf.localToWorld(new three.Vector3(-s*.691,0,0))
-    assert(s*housing.worldToLocal(tooth).x>-.0101, 'Locking tooth overtravel'+tag)
-    const edge=leaf.localToWorld(new three.Vector3(-s*.671,0,0))
-    const gap=s*housing.worldToLocal(edge).x
-    assert(gap>.009 && gap<.012,'Rear seam'+tag)
+  const spars=housing.children.filter(o=>o.name==='Greave spar')
+  assert.equal(spars.length,2)
+  for(const spar of spars){
+    assert(Math.abs(spar.position.z-back.position.z-1.026)<1e-8,'Calf flattened'+tag)
+  }
+  // A single casting spans the former centre seam and both spring mounts.
+  const normal=new three.Vector3(0,0,1).transformDirection(back.matrixWorld)
+  for(const x of [-.303,0,.303]){
+    const ray=new three.Raycaster(at(back,x,0,-.018),normal,0,.002)
+    assert(ray.intersectObject(back.children[0],false).length,'Split calf back'+tag)
   }
   if (!target) scan(housing,leg.shin,frame,leg.slide.parent.name)
 }

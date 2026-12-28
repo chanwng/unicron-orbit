@@ -1244,16 +1244,24 @@ for(let sign of [-1,1]){
 
  let shin=group(thigh,'Greave',0,-2.409,0);shin.scale.set(.992,.992,.992);shin.rotation.x=.326
 
- // The side and rear panels are permanently latched to the front spar.
+ // One fixed back casting with two lands for the planet shell.
  const casing=group(shin,'Greave housing')
  const front=group(casing,'Greave front')
  plate(front,D,0,-1.665,.86,1.446,2.15,.145,.135)
  plate(front,N,0,-1.72,.782,.64,1.93,.011,.08)
+ const back=group(casing,'Greave back',0,-1.68,-.395)
+ plate(back,D,0,0,.034,1.214,1.964,.102,.061)
+ plate(back,N,0,0,-.022,1.094,1.71,.01,.052)
+ plate(back,B,0,.206,-.032,1.024,1.116,.01,.047)
+ for(let j=0;j<4;j++)plate(back,K,0,-.449-j*.092,-.032,.894,.039,.01,.012)
  for(const s of [-1,1]){
-  // Fixed hinge lugs and two tracks transfer load to the front plate.
-  for(const h of [-.69,.69])plate(front,D,s*.682,-1.68+h,.714,.108,.142,.169,.018)
-  const wing=group(casing,'Greave wing',s*.682,-1.68,.631)
-  const leaf=group(wing,'Greave leaf',0,0,-1.026)
+  group(back,'Calf landing',s*.303,0,0)
+  for(const y of [-.772,.772])disc(back,G,s*.481,y,-.032,.023,.01,8)
+  const wing=group(casing,'Greave spar',s*.682,-1.68,.631)
+  // Box sections bridge the inspection frame to the front and rear walls.
+  plate(wing,D,-s*.018,0,.05375,.049,1.86,.2053,.025)
+  box(wing,N,-s*.111,0,-.93025,.061,1.79,.0213)
+  for(const y of [-.38,.38])box(wing,N,-s*.06225,y,-.559,.0323,.169,.046)
   const cheek=group(wing,'Calf side shell',-s*.111,0,-.700)
   cheek.rotation.y=-s*pi/2
   plate(cheek,D,0,0,0,.439,1.93,.065,.05)
@@ -1264,7 +1272,6 @@ for(let sign of [-1,1]){
   for(let y of [-.83,.83]){
    plate(cheek,D,0,y,.038,.417,.128,.024,.03)
    box(cheek,O,0,y,.056,.313,.026,.012)
-   box(cheek,N,-s*.257,y,-.0455,.126,.092,.035)
   }
   const web=group(wing,'Greave side plate',0,0,-.319)
   web.rotation.y=s*pi/2
@@ -1290,31 +1297,6 @@ for(let sign of [-1,1]){
   for(const h of [-.65,.65]){
     box(web,B,0,h,-.061,.555,.093,.03)
     box(web,N,0,h,-.0768,.534,.043,.0016)
-  }
-  // Alternating hinge barrels wrap a common vertical axle.
-  for(const joint of [wing,leaf]){
-   rod(joint,N,[0,-1,0],[0,1,0],.033,.033,12)
-   for(const h of [-.82,0,.82]){
-    rod(joint,D,[0,h-.12,0],[0,h+.12,0],.052,.052,12)
-    rod(joint,O,[0,h+.12,0],[0,h+.15,0],.049,.049,12)
-   }
-  }
-  const shield=group(leaf,'Rear half shield',-s*.379,0,0)
-  plate(shield,D,0,0,.034,.584,1.964,.102,.061)
-  plate(shield,N,s*.018,0,-.022,.458,1.71,.01,.052)
-  plate(shield,B,s*.018,.206,-.032,.382,1.116,.01,.047)
-  for(let j=0;j<4;j++)box(shield,K,s*.018,-.449-j*.092,-.032,.319,.039,.01)
-  plate(shield,O,-s*.266,0,-.023,.035,1.81,.012,.01)
-  // Stagger the closing teeth, leaving clearance on the opposite edge.
-  for(let i=0;i<5;i++){
-   const y=-.79+.35*i+(s>0?.17:0)
-   box(shield,G,-s*.302,y,0,.020,.122,.026)
-   plate(shield,N,-s*.251,y,-.034,.071,.124,.012,.013)
-  }
-  for(const y of [-.772,.772])disc(shield,G,s*.2,y,-.032,.023,.01,8)
-  for(const y of [-.82,0,.82]){
-   box(web,N,0,y,0,.575,.085,.024)
-   box(leaf,N,-s*.068,y,0,.046,.085,.018)
   }
  }
  let kneecap=group(shin,'Knee vent',0,-.193,.677)
@@ -1480,10 +1462,10 @@ for(let s of [-1,1]){
  // Two telescoping guides lock into the backing frame on lift-off.
  plate(pad,D,0,0,-.551,1.28,1.43,.215,.114)
  const shoe50=group(pad,'Chest crosshead')
- plate(shoe50,N,.05,-.142,.017,1.297,1.47,.104,.085)
+ plate(shoe50,N,.05,-.022,.017,1.297,1.23,.104,.085)
  disc(shoe50,D,.069,-.194,.129,.227,.056,24)
  disc(shoe50,G,.069,-.194,.161,.166,.008,24)
- plate(shoe50,B,.05,-.142,.085,1.26,1.424,.032,.065)
+ plate(shoe50,B,.05,-.022,.085,1.26,1.184,.032,.065)
  const rods50=[]
  for(let x of [-.361,.361]){
    const collar=group(pad,'Chest socket',x+.05,-.14,0)
@@ -1500,7 +1482,7 @@ for(let s of [-1,1]){
     rods50.push([sleeve,i])
    }
    disc(shoe50,N,x+.05,-.14,-.053,.149,.036,16)
-   for(let y of [-.51,.51]){
+   for(let y of [-.358,.51]){
     plate(shoe50,D,x+.05,y-.14,.127,.247,.177,.052,.038)
     disc(shoe50,G,x+.05,y-.14,.159,.081,.012,12)
    }
@@ -2202,70 +2184,50 @@ for(const s of [-1,1]){
  for(let k=-2;k<=2;k++)plate(core,k===0?O:B,s*.302,k*.058,.023,.118,.035,.016,.008)
  for(let k of [-1,1])disc(core,G,s*.29,k*.165,.019,.012,.008,8)
 }
-function shieldLinkage(parent){
- const rig=group(parent,'Shield linkage')
- const step=.818,arms=[]
- for(let i=0;i<6;i++){
-   const arm=group(rig,'Shield lever')
-   const z=i%2?.027:-.027
-   const path=new T.Shape()
-   const left=i===0?.114:0,right=i===5?step-.114:step
-   path.moveTo(left,-.057);path.lineTo(right,-.057)
-   if(i===5)path.lineTo(right,.057)
-   else path.absarc(right,0,.057,-pi/2,pi/2,false)
-   path.lineTo(left,.057)
-   if(i)path.absarc(0,0,.057,pi/2,1.5*pi,false)
-   path.closePath()
-   if(!i||i===5){
-     const socket=group(arm,'Shield socket',i?step:0,0,0)
-     socket.rotation.z=i?pi/2:-pi/2
-     const profile=[]
-     for(let j=0;j<=8;j++){
-       let a=j*.069
-       profile.push(new T.Vector2(.08255*Math.sin(a),.08255*Math.cos(a)))
-     }
-     profile.push(new T.Vector2(.063,.098),new T.Vector2(.079,.1139),new T.Vector2(0,.1139))
-     obj(socket,new T.LatheGeometry(profile,24),O,0,0,0,26)
-   }
-   for(const x of [0,step]){
-     if((!i&&!x)||(i===5&&x))continue
-     const hole=new T.Path()
-     hole.absarc(x,0,.031,0,pi*2,true);path.holes.push(hole)
-   }
-   obj(arm,new T.ExtrudeGeometry(path,{depth:.05,curveSegments:8,bevelEnabled:false}),i%2?D:B,0,0,z-.025,26)
-   const face=i%2?1:-1
-   plate(arm,N,.409,0,.056*face,.544,.081,.008,.018)
-   box(arm,i%2?O:G,.39,0,.063*face,.436,.022,.006)
-   if(i){
-     const stud=group(arm,'Shield pin')
-     disc(stud,N,0,0,0,.029,.106,16)
-     for(const k of [-1,1]){
-       disc(stud,O,0,0,k*.06,.052,.014,16)
-       disc(stud,G,0,0,k*.072,.034,.01,6)
-     }
-   }
-   arms.push(arm)
+// The inner shell carries the magazine even while the three leaves stack.
+// Its bottom plate is the magnetic contact face on the shoulder crown.
+// 0.262562 from shell origin to web face, then 0.4245 to the contact pads.
+const rackDepth=.687062, dockTilt=.66, dockX=.38, dockY=1.056
+function rocketRack(web,faceZ){
+ const rack=group(web,'Pauldron magazine',0,0,faceZ)
+ const jets=[]
+ plate(rack,N,0,0,-.024,1.356,1.422,.048,.072)
+ for(let i=0;i<4;i++){
+   const tube=group(rack,'Launch tube',(i-1.5)*.307,.627,-.193)
+   tube.rotation.x=pi/2
+   disc(tube,D,0,0,.055,.145,.11,20)
+   bearingRing(tube,N,.11,.097,.132,1.22,20)
+   for(const z of [.11,.91,1.22,1.33])bearingRing(tube,z===1.33?G:D,z,.1321,.145,z===1.33?.064:.071,20)
+   bearingRing(tube,B,1.394,.097,.137,.036,20)
+   const dart=group(tube,'Rocket',0,0,.1102)
+   disc(dart,0x923827,0,0,.61,.089,1.22,20)
+   disc(dart,G,0,0,1.243,.09,.046,20)
+   rod(dart,i%2?0xff7225:0xe95716,[0,0,1.266],[0,0,1.46],.089,.028,20)
+   disc(dart,B,0,0,1.47,.028,.02,12)
  }
- return (a,b,normal,angle)=>{
-   const axis=b.clone().sub(a)
-   const spacing=axis.length()/3
-   axis.normalize()
-   const off=normal.clone().projectOnPlane(axis).normalize().applyAxisAngle(axis,angle)
-   const across=axis.clone().cross(off)
-   rig.position.copy(a)
-   rig.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(axis,off,across))
-   const bow=Math.min(.24-.42*(clampAt(364,375)-clampAt(382,395)),.35*Math.sqrt(4*step*step-spacing*spacing))
-   for(let i=0;i<3;i++){
-     const y=i?bow:0,h=(i===0?bow:i===1?0:-bow)
-     const length=Math.hypot(spacing,h)
-     const pitch=Math.atan2(h,spacing),elbow=Math.acos(length/(2*step))
-     const first=arms[2*i],second=arms[2*i+1]
-     first.position.set(i*spacing,y,0)
-     first.rotation.z=pitch+elbow
-     second.position.set(i*spacing+step*Math.cos(pitch+elbow),y+step*Math.sin(pitch+elbow),0)
-     second.rotation.z=pitch-elbow
+ plate(rack,D,0,0,-.362,1.276,1.342,.048,.054)
+ for(const k of [-1,1]){
+   for(const y of [-.46,.46]){
+     const pod=group(rack,'Pauldron jet',k*.718,y,-.048)
+     plate(pod,D,0,0,-.017,.181,.236,.034,.024)
+     disc(pod,O,0,0,-.047,.095,.026,16)
+     const bell=group(pod,'Pauldron bell',0,0,-.06)
+     bell.rotation.x=pi
+     bearingRing(bell,N,0,.052,.082,.043,16)
+     bearingRing(bell,B,.043,.063,.093,.013,16)
+     const jet=group(bell,'Pauldron exhaust',0,0,.056)
+     jet.rotation.x=pi/2
+     for(const [width,height,color,opacity] of [[.088,.81,0x1687ff,.47],[.067,.59,0x47e4ff,.7],[.042,.44,0xe8ffff,1]]){
+       const mat=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})
+       put(jet,new T.Mesh(new T.ConeGeometry(width,height,12),mat),0,height/2,0)
+     }
+     jets.push(jet)
    }
+   const shoe=group(rack,'Pauldron contact',k*.218,0,-.4245)
+   plate(shoe,N,0,0,.02325,.312,.596,.0305,.041)
+   plate(shoe,G,0,0,.004,.264,.504,.008,.034)
  }
+ return jets
 }
 
 // Two swing eyes on transverse pins. The damper runs down its local +Z.
@@ -2439,27 +2401,41 @@ for(let [si,name] of ['Right','Left'].entries()){
 
  }
 
- let rail=group(elbow,'Wrist bezel')
-
- for(let sign of [-1,1]){
-
- plate(rail,G,0,-2.123,sign*.763,1.553,.166,.135,.032)
-
- plate(rail,G,sign*.733,-2.123,0,.128,.17,1.522,.033)}
-
- // Short braking jets at the four corners of the wrist bezel.
+ // A stationary pierced flange. Each nozzle lives in its own counterbore.
+ const rail=group(elbow,'Wrist bezel',0,-2.1421,0)
+ rail.rotation.x=pi/2
+ const bezel=new T.Shape(),opening=new T.Path()
+ for(const [outline,x,z,c] of [[bezel,.836,.825,.074],[opening,.68,.73,.032]]){
+   outline.moveTo(-x+c,-z);outline.lineTo(x-c,-z);outline.lineTo(x,-z+c)
+   outline.lineTo(x,z-c);outline.lineTo(x-c,z);outline.lineTo(-x+c,z)
+   outline.lineTo(-x,z-c);outline.lineTo(-x,-z+c);outline.closePath()
+ }
+ bezel.holes.push(opening)
  const brakes54=[]
- for(let sx of [-1,1])for(let sz of [-1,1]){
-  const bell=group(rail,'Wrist vernier',sx*.722,-2.199,sz*.753)
-  bell.quaternion.setFromUnitVectors(up,new V(.28*sx,-1,.29*sz).normalize())
-  for(const [start,end,r0,r1,col] of [[0,.045,.079,.07,N],[.045,.062,.07,.073,O],[.062,.081,.073,.08,D],[.081,.084,.062,.062,K]])
-   rod(bell,col,[0,start,0],[0,end,0],r0,r1,12,0)
-  const jet=group(bell,'Brake plume',0,.085,0)
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const x=sx*.748,z=sz*.728
+  const port=new T.Path()
+  port.absarc(x,z,.054,0,2*pi,true);bezel.holes.push(port)
+  const bell=group(rail,'Wrist vernier',x,z,.0001)
+  disc(bell,K,0,0,.008,.053,.016,20)
+  bearingRing(bell,N,.0161,.025,.053,.0456,20)
+  bearingRing(bell,B,.0618,.033,.053,.004,20)
+  const jet=group(bell,'Brake plume',0,0,.066)
+  jet.rotation.x=pi/2
   for(const [radius,height,color,alpha] of [[.082,.98,0x1d82ff,.34],[.059,.86,0x52ceff,.72],[.037,.63,0xf1ffff,1]]){
    const mat=new T.MeshBasicMaterial({color,transparent:true,opacity:alpha,depthWrite:false,blending:T.AdditiveBlending})
    put(jet,new T.Mesh(new T.ConeGeometry(radius,height,12),mat),0,height/2,0)
   }
   brakes54.push({jet,delay:sx*sz>0?1:0})
+ }
+ obj(rail,new T.ExtrudeGeometry(bezel,{depth:.066,curveSegments:12,bevelEnabled:false}),G,0,0,0,24)
+ for(const sign of [-1,1]){
+   plate(rail,O,0,sign*.778,.070,1.303,.061,.008,.019)
+   for(let j=-4;j<=4;j++)box(rail,j%3?N:D,.141*j,sign*.778,.081,.083,.041,.014)
+   for(const z of [-.393,.393]){
+     // Bearing strip underneath each travelling jaw.
+     plate(rail,N,sign*.751,z,.069,.135,.142,.006,.009)
+   }
  }
  let cap=group(elbow,'Retracting shutter',0,-2.235,-.749)
 
@@ -2521,45 +2497,30 @@ for(let [si,name] of ['Right','Left'].entries()){
 
  }
 
- let wedges=[]
-
-for(let n of [-1,1]){
-
- let shoe=group(elbow,'Wrist collar')
-
- shoe.scale.x=n
-
- let flange=group(shoe,'Split race')
-
- flange.rotation.x=pi/2
-
- let path=new T.Shape()
-
- path.moveTo(-.615,.676);path.lineTo(.061,.676);path.lineTo(.061,-.676);path.lineTo(-.615,-.676)
-
- path.lineTo(-.615,-.511);path.absarc(-.615,0,.511,-pi/2,pi/2,false);path.closePath()
-
- obj(flange,new T.ExtrudeGeometry(path,{depth:.122,bevelEnabled:false}),D,0,0,-.061)
-
- for(let j of [-1,1]){
-
- plate(flange,0xc36727,-.158,j*.545,.071,.36,.187,.043,.034)
-
- disc(flange,G,-.136,j*.548,.102,.05,.024,8)}
-
-  wedges.push([shoe,n])
-
-}
-
-rod(hand,B,[0,.58,0],[0,.084,0],.44,.44,32)
-
-rod(hand,A,[0,.316,0],[0,.196,0],.576,.576,24)
-
-rod(hand,G,[0,.196,0],[0,.137,0],.528,.528,24)
-
-rod(hand,D,[0,.137,0],[0,.081,0],.462,.462,24)
-
-rod(hand,N,[0,.083,0],[0,.006,0],.481,.481,32)
+ const wedges=[]
+ for(const sign of [-1,1]){
+   const shoe=group(rail,'Wrist collar')
+   shoe.scale.x=sign
+   const race=group(shoe,'Split race')
+   const path=new T.Shape()
+   const limit=Math.acos(.327/.502)
+   path.moveTo(.327,.491);path.lineTo(.742,.491);path.lineTo(.791,.433)
+   path.lineTo(.791,-.433);path.lineTo(.742,-.491);path.lineTo(.327,-.491)
+   path.lineTo(.327,-.502*Math.sin(limit))
+   path.absarc(0,0,.502,-limit,limit,false);path.closePath()
+   obj(race,new T.ExtrudeGeometry(path,{depth:.064,curveSegments:24,bevelEnabled:false}),D,0,0,0)
+   for(const k of [-1,1]){
+     plate(race,0xc36727,.561,k*.394,.067,.316,.134,.006,.024)
+     disc(race,G,.649,k*.394,.073,.036,.006,8)
+   }
+   plate(race,N,.643,0,.067,.184,.52,.006,.039)
+   for(let k=-2;k<=2;k++)box(race,B,.643,k*.085,.072,.116,.021,.004)
+   wedges.push([shoe,sign])
+ }
+ // Butt-jointed shoulders leave a continuous bearing journal through the jaws.
+ rod(hand,A,[0,.114,0],[0,.102,0],.525,.525,32)
+ rod(hand,G,[0,.102,0],[0,.083,0],.528,.528,32)
+ rod(hand,N,[0,.083,0],[0,.006,0],.481,.481,40)
 
 let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
@@ -2696,51 +2657,23 @@ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
  cap.rotation.x=pi*.5*lid
 
- cap.position.set(0,-2.49+1.907*slide,-.755-.665*lid+.406*seat)
+ cap.position.set(0,-2.653+2.070*slide,-.755-.665*lid+.406*seat)
 
- let jaws=q(1073,1107)
+ const lock=clampAt(si?798:706,si?808:714)
+ for(const [shoe,sign] of wedges)shoe.position.set(sign*.339*(1-lock),0,.0721)
 
- for(let [shoe,n] of wedges){
-
- let lock=clampAt(si?798:706,si?808:714)
-
- shoe.position.set(n*(1.298-.28*intro39-.683*lock+.077*(clampAt(si?789:697,si?798:705)-clampAt(si?814:720,si?825:736))),-1.928-.307*lock,0)}
-
-
-
- rail.position.z=0
-
- let release29=clampAt(si?736:645,si?752:661)-clampAt(si?774:687,si?794:704)
-
- for(let [j,p] of rail.children.entries()){
-
- if(j%2)p.position.x=(j==1?-1:1)*(.733+.123*release29)
-
- else p.position.z=(j===0?-1:1)*(.763+.304*release29)
-
- }
-
- 
-
- hand.position.y=-.878-.141*clampAt(si?413:403,si?424:414)-1.271*open
-
- hand.position.z=+.142*(1-clampAt(543,637));hand.rotation.set(0,.031-.037*(1-clampAt(565,644))+(si?1.474:3.278)*turn-(si?.664:2.468)*q(2225,2287),0)
-
- let dock=clampAt(349,368)-clampAt(482,552)
-
- hand.rotation.y+=.015*dock+1.57*clampAt(382,400)*blend
-
- hand.position.z-=.148*dock
-
- hand.position.y+=(-.687-hand.position.y-.181*clampAt(si?412:405,si?417:409))*dock
-
- hand.position.y+=.446*(1-clampAt(393,403))
+ // Keep the thumb tucked and the palm square to the throat until the
+ // bearing has cleared the mouth. Rotation starts after full extension.
+ const ready=clampAt(401,427)
+ hand.position.y=-.675-.344*ready-1.271*open
+ hand.position.z=.092*(1-clampAt(si?764:669,si?772:676))
+ hand.rotation.set(0,.031*clampAt(565,644)+(si?1.474:3.278)*turn-(si?.664:2.468)*q(2225,2287),0)
 
  for(let {blind,side16,k} of blinds16){
 
  let slide16=clampAt(373+k*2,390+k)
 
- blind.position.set(side16*(.091+.178*k+(.934-k*.178)*slide16),-2.009+.039*k+.111*clampAt(394,400),0)
+ blind.position.set(side16*(.091+.178*k+(.934-k*.178)*slide16),-2.119+.016*k+.232*clampAt(394,400),0)
 
  }
 
@@ -2766,13 +2699,13 @@ let fingers=[0,1,2,3].map(j=>get('Digit '+j))
 
  let v=clampAt(start21-8,start21+9)-clampAt(1290,1307)
 
- let clear21=clampAt(start21-31,start21-13)
+ let clear21=clampAt(start21-15,start21-8)
 
  let thumb=get('Thumb')
 
  thumb.position.set(-.422,-.217-.093*clear21,-.334-.026*clear21)
 
- thumb.rotation.set(.865+.33*clear21-.737*v,.08+.13*v,-.043-.88*v,'ZXY')
+ thumb.rotation.set(.412+.783*clear21-.737*v,.08+.13*v,-.043-.88*v,'ZXY')
 
  get('Thumb tip').rotation.set(.095+.14*v,0,1.56-1.22*v)
 
@@ -3522,7 +3455,7 @@ for(let [si,r] of rigs.entries()){
 
  let pin1=bearing.clone().addScaledVector(xAxis,-w*.24),pin2=bearing.clone().addScaledVector(xAxis,w*.24)
 
- if(!flip&&!['back','hip','calf','flank','wrist','collar','sole'].includes(kind))rod(carriage,N,pin1.toArray(),pin2.toArray(),.086,.086,12,0)
+ if(!flip&&!['shoulder','back','hip','calf','flank','wrist','collar','sole'].includes(kind))rod(carriage,N,pin1.toArray(),pin2.toArray(),.086,.086,12,0)
 
  if(kind==='sole'){
 
@@ -3549,30 +3482,6 @@ for(let [si,r] of rigs.entries()){
  }
 
  }
- const link19=kind==='shoulder'?shieldLinkage(side):null
- let hub20
- if(link19){
- hub20=group(carriage,'Shield clevis',0,bearing.y,-.676)
- obj(hub20,new T.SphereGeometry(.082,24,16),B,0,0,0,0)
- disc(hub20,D,0,0,.166,.041,.17,16)
- disc(hub20,O,0,0,.262,.13,.022,20)
- disc(hub20,N,0,0,.304,.172,.062,24)
- // A narrow land bears on the transverse shaft clear of the folded ribs.
- box(hub20,D,0,0,.3424,.305,.047,.0148)
- let cradle=group(carriage,'Hinge shoe',0,bearing.y,bearing.z+.069)
-
- plate(cradle,D,0,0,0,.749,.254,.103,.05)
-
- for(let t of [-1,1]){
-
- plate(cradle,N,.248*t,0,-.053,.138,.197,.043,.027)
-
- disc(cradle,G,.248*t,0,-.083,.036,.017,8)}
-
- 
-
- }
-
  let rail=['flank','hip','calf','collar','sole','chest','shin'].includes(kind)?()=>{}:kind==='shoulder'?null:kind=='wrist'?()=>{}:telescope(side,kind+' slide',kind==='sole'?(Math.abs(c)<1?29:23):kind==='collar'?34:20,kind==='sole'?.193:kind==='collar'?.291:.58,kind==='sole'?.107:kind==='collar'?.109:kind==='chest'?.323:.204,N,B)
 
  const rotationAxis=up.clone().applyQuaternion(from.clone().invert())
@@ -3781,7 +3690,9 @@ for(let [si,r] of rigs.entries()){
 
  let slidePoint=new V().fromBufferAttribute(g.attributes.position,n+edge*25+22)
 
- let base=new V((edge===2?-1:1)*.496,-1.56,-.914)
+ const sideX=(edge===2?-1:1)*.496
+ let base=new V(sideX,-2.114,-1.31)
+ plate(bearing,D,sideX,-2.114,-1.074,.173,.152,.316,.031)
 
  sliders15.push(()=>{
 
@@ -3857,12 +3768,17 @@ function patch40(left,right,bottom,top,radius,mat,texture=false){
 }
 const lo=Math.min(c,d),hi=Math.max(c,d),lt=localMid-span/2,rt=localMid+span/2
 if(rim40){
-
- for(let [x0,x1,y0,y1] of [[0,.028,-.182,.182],[.329,.365,-.182,.182],[.028,.329,.148,.184],[.028,.329,-.184,-.146]]){
- patch40(x0-.002,x1+.002,y0-.006,y1+.006,4.397,0x773515)
- patch40(x0,x1,y0,y1,4.459,0xe68326)
+ // Follow the machined wrist contour. A spherical return would cut through
+ // the hand once the panel has rolled over the back of the forearm.
+ trim.name='Wrist shell edging'
+ const at=(x,y)=>new V().fromBufferAttribute(g.attributes.position,y*25+x).add(new V(0,0,.00015)).toArray()
+ const vertices=[],indices=[]
+ for(let y=0;y<=20;y++)for(let x=0;x<=24;x++){
+   const k=vertices.length
+   vertices.push(at(x,y))
+   if(x&&y&&(x===1||x===24||y===1||y===20))indices.push(k-26,k-1,k,k-26,k,k-25)
  }
- for(let y of [-.18,.174])patch40(.006,.354,y,y+.005,4.464,0xffb342)
+ obj(trim,geo(vertices,indices),0xde7e24,0,0,0,0)
 }else{
  let r40=4.422-.0017*i
  if(!cover){
@@ -4358,19 +4274,21 @@ if(['flank','hip','collar','sole'].includes(kind)){
  {
  let retract=1-intro39
  trim.position.set(0,0,R-4.48)
- if(rim40)trim.position.set(.038,-.03,-.14)
+ if(rim40)trim.position.set(0,0,0)
  for(let part of trim.children){
  if(part.userData.slide)part.position.copy(part.userData.slide).multiplyScalar(cover?0:clampAt(.12,.94,retract))
  else if(part.name==='Hip return')part.rotation.y=-.59*clampAt(365,433,shellFrame52)
  }
  if(cover)trim.position.z+=.067
- else trim.position.z-=(rim40?.13:.09)*retract
+ else if(!rim40)trim.position.z-=.09*retract
  }
 
  if(kind!=='hip'||m!==sectors[3].m)m.position.set(0,0,-rad)
  if(intro39>0){
  m.quaternion.slerp(new Q().setFromAxisAngle(rotationAxis,angle),intro39)
- let shift=kind==='wrist'?new V(-.038,.03,.14):new V(0,0,4.48-R)
+ // Lift the three pauldron panels radially before the wrist and iris pass.
+ const rise=kind==='shoulder' ? .24+.34*clampAt(285,317,shellFrame52) : 4.48-R
+ let shift=kind==='wrist'?new V(-.038,.03,.14):new V(0,0,rise)
  m.position.lerp(shift.applyQuaternion(m.quaternion).add(center),intro39)
  }
  }
@@ -4412,6 +4330,31 @@ if(['flank','hip','collar','sole'].includes(kind)){
  }
  carriage.position.copy(pivot).sub(pos.copy(bearing).applyQuaternion(direction))
 
+ if(kind==='shoulder'){
+  const climb=clampAt(1462,1490)
+  const seat=clampAt(1036,1085)-climb
+  const station=clampAt(1490,1538)
+  const hover=clampAt(636,692)-clampAt(973,1036)
+  const socket=invSide.clone().multiply(r.crown.matrixWorld)
+  const aim=new Q().setFromRotationMatrix(new T.Matrix4().extractRotation(socket))
+  aim.multiply(new Q().setFromAxisAngle(zAxis,-dockTilt)).multiply(new Q().setFromAxisAngle(xAxis,-pi/2))
+  const dock=new V(dockX,dockY,0).applyMatrix4(socket).addScaledVector(zAxis.clone().applyQuaternion(aim),rackDepth+.0002)
+  carriage.position.y+=.09*Math.sin(current*.13)*hover
+  // Lift normal to the socket before slewing into formation.
+  carriage.position.lerp(new V(3.74+.95*station,5.57+.12*Math.sin(current*.12),-2.34-.38*station),climb)
+  direction.slerp(new Q().setFromAxisAngle(zAxis,-.34).multiply(new Q().setFromAxisAngle(xAxis,-pi/2)),climb)
+  direction.slerp(aim,seat)
+  carriage.position.lerp(dock,seat)
+  carriage.position.addScaledVector(zAxis.clone().applyQuaternion(aim),.87*seat*(1-seat))
+  const pulse=(a,b)=>clampAt(a,a+4)-clampAt(b-5,b)
+  const power=Math.max(pulse(321,351),pulse(364,404),pulse(456,481),
+    pulse(503,530),pulse(564,603),pulse(640,664),(.36+.13*Math.sin(current*.13))*hover,
+    pulse(974,1004),pulse(1030,1084),pulse(1462,1494),climb*(.52+.16*Math.sin(current*.12)))
+  for(const jet of assembly.jets){
+    jet.visible=power>0
+    jet.scale.set(Math.sqrt(power),power*(.93+.07*Math.sin(current*1.6)),Math.sqrt(power))
+  }
+ }
  carriage.quaternion.copy(direction)
 
  if(flip)pivot.copy(carriage.position).addScaledVector(zAxis.clone().applyQuaternion(direction),-depth*.5)
@@ -4428,7 +4371,7 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  }
 
- if(kind==='shoulder')behind.set(.39,-.365,.03).applyMatrix4(world)
+
 
  if(kind==='flank')behind.set(.54,-.915,.096).applyMatrix4(world)
 
@@ -4448,29 +4391,9 @@ if(['flank','hip','collar','sole'].includes(kind)){
  }
  assembly.span17=behind.distanceTo(pivot)
 
- if(link19){
-
- let bend=new V(0,-.61,-1.246-.759*(clampAt(370,402)-clampAt(488,524))).applyQuaternion(direction).add(carriage.position)
-
- bend.add(new V(0,0,-.72*clampAt(1492,1527)).applyQuaternion(direction))
- let local31=r.fixed31.parent.worldToLocal(side.localToWorld(bend.clone()))
-
- local31.z+=Math.max(0,1.47-local31.z)*(1-clampAt(376,398))
-
- local31.y+=.30*(1-clampAt(330,354));if(current<355){let fold32=1-clampAt(337,355);local31.x-=.69*fold32;local31.y-=.19*fold32;}if(local31.length()<1.49)local31.setLength(1.49)
-
- bend.copy(side.worldToLocal(r.fixed31.parent.localToWorld(local31)))
-
- const goal31=r.fixed31.worldToLocal(side.localToWorld(bend.clone()))
- r.shoe31.rotation.z=Math.atan2(goal31.y,goal31.x)
- behind.copy(side.worldToLocal(r.tip31.getWorldPosition(new V())))
- const fork=hub20.position.clone().applyQuaternion(direction).add(carriage.position)
- const normal=bend.clone().sub(behind)
- const bank=keyed(shellFrame52,[[261,.89],[331,.89],[339,.38],[343,-.19],[349,-.46],[358,-.39],[369,0],[375,.37],[379,.18],[382,-.17],[389,-.39],[397,0],[421,-.145],[443,0],[495,0],[500,.58],[502,2.17],[506,2.01],[510,1.71],[517,.35],[536,0],[950,0],[1050,-.57],[1210,-.65],[1400,-.39],[1525,0]])
- link19(behind,fork,normal,bank)
- }else if(kind==='back'){
+ if(kind==='back'){
    rail(behind,pivot,assembly.backBase.quaternion,carriage.quaternion.clone().multiply(assembly.backMount.parent.quaternion))
- }else rail(behind,pivot,rot,direction)
+ }else if(rail)rail(behind,pivot,rot,direction)
 
  if(kind=='shoulder')end.y+=.344*(clampAt(645,681)-clampAt(930,1000))+1.07*clampAt(1493,1512)
 
@@ -4751,16 +4674,6 @@ for(let [si,r] of rigs.entries()){
 
  piece(dir*(.807+.008*k),-.804-.093*k,-.337,.194,.021,.024,G,rot)}
 
- for(let k=0;k<9;k++){
-
- let z=(k-4)*.151
-
- piece(.69*dir,-2.221,z,.06,.034,.081,N)
-
- piece(.69*dir,-2.24,z,.041,.024,.046,B)
-
- piece(z,-2.222,.73*dir,.087,.042,.048,k%3?A:G)}
-
  for(let i=0;i<4;i++){
 
  let z=.148+i*.141
@@ -4891,23 +4804,16 @@ for(let r of rigs){
 
  let cap=group(swing,'Shoulder bowl');cap.scale.setScalar(1.023)
 
- let fixed31=group(cap,'Fixed shoulder pivot',0,-.182,1.092)
-
- r.fixed31=fixed31
-
- // The front shoulder trunnion carries the swivel, with a stepped boss.
- disc(fixed31,D,0,.14,-.19045,.129,.0859,24)
- for(let [z,rr,d,col] of [[-.106,.199,.083,N],[-.054,.183,.021,O],[-.038,.168,.011,G]])disc(fixed31,col,0,0,z,rr,d,24)
-
- let shoe31=group(fixed31,'Rotating shoe');shoe31.scale.setScalar(.675)
-
- r.shoe31=shoe31
- disc(shoe31,N,0,0,.031,.181,.156,24)
- disc(shoe31,G,0,0,.129,.101,.039,12)
- disc(shoe31,D,0,0,.161,.067,.025,8)
- rod(shoe31,D,[.18095,0,.025],[.332,0,0],.052,.036,20)
- r.tip31=group(shoe31,'Rod pin',.45,0,0)
- obj(r.tip31,new T.SphereGeometry(.082/(.675*1.023),24,16),B,0,0,0,0)
+ r.crown=cap
+ const block=group(cap,'Pauldron saddle')
+ const dx=.38*Math.cos(dockTilt),dy=.38*Math.sin(dockTilt)
+ const wedge=new T.Shape()
+ wedge.moveTo(.054,.7731);wedge.lineTo(.463,.7731)
+ wedge.lineTo(dockX+dx,dockY-dy);wedge.lineTo(dockX-dx,dockY+dy)
+ wedge.closePath()
+ obj(block,new T.ExtrudeGeometry(wedge,{depth:.5,bevelEnabled:false}),N,0,0,-.25,24)
+ disc(cap,D,0,0,.884,.158,.075,20)
+ disc(cap,G,0,0,.935,.092,.027,12)
 
  let pieces=r.arm.children.slice(0,7)
 
@@ -5460,17 +5366,25 @@ for(let si=0;si<2;si++){
   flat.computeVertexNormals()
   obj(parent,flat,c,0,0,0,sweep===pi?0:27)
  }
- section57(guide47,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])
- section57(guide47,D,[[.799,-.024],[.847,-.024],[.847,.024],[.799,.024]])
- section57(guide47,B,[[.847,-.055],[.884,-.055],[.896,-.043],[.896,.043],[.884,.055],[.847,.055]])
- section57(guide47,K,[[.896,-.024],[.899,-.024],[.899,.024],[.896,.024]])
- section57(guide47,G,[[.899,-.011],[.902,-.011],[.902,.011],[.899,.011]])
- section57(slide47,N,[[.816,-.103],[.952,-.103],[.962,-.093],[.962,.093],[.952,.103],[.816,.103],
-  [.816,.033],[.838,.033],[.838,.064],[.913,.064],[.913,-.064],[.838,-.064],[.838,-.033],[.816,-.033]],.211)
+ const track=group(guide47,'Shoulder T rail')
+ section57(track,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])
+ section57(track,D,[[.799,-.024],[.847,-.024],[.847,.024],[.799,.024]])
+ section57(track,B,[[.847,-.055],[.884,-.055],[.896,-.043],[.896,.043],[.884,.055],[.847,.055]])
+ section57(track,K,[[.896,-.024],[.899,-.024],[.899,.024],[.896,.024]])
+ section57(track,G,[[.899,-.011],[.902,-.011],[.902,.011],[.899,.011]])
+ const shoe=group(slide47,'Captured saddle')
+ section57(shoe,N,[[.816,-.103],[.952,-.103],[.962,-.093],[.962,.093],[.952,.103],[.816,.103],
+  [.816,.033],[.838,.033],[.838,.064],[.913,.064],[.913,-.064],[.838,-.064],[.838,-.033],[.816,-.033]],.295)
+ // Opposed thrust pads bear against both flanks of the fixed T rail.
+ // The centre shoe takes radial load. All three ride in the same pocket.
+ const tread=group(shoe,'Radial shoe')
+ section57(tread,B,[[.9025,-.022],[.9128,-.022],[.9128,.022],[.9025,.022]],.174)
  for(const k of [-1,1]){
-  section57(slide47,O,[[.856,k*.103],[.928,k*.103],[.928,k*.112],[.856,k*.112]],.168)
+  const pad=group(shoe,'Thrust pad',0,k*.0552,0)
+  section57(pad,0xba7039,[[.849,0],[.882,0],[.882,k*.0087],[.849,k*.0087]],.258)
+  section57(shoe,O,[[.856,k*.103],[.928,k*.103],[.928,k*.112],[.856,k*.112]],.27)
  }
- plate(slide47,D,.986,0,0,.065,.228,.382,.024)
+ plate(slide47,D,.9903,0,0,.0564,.228,.382,.024)
  plate(slide47,B,1.046,0,0,.057,.207,.331,.021)
  const peg49=group(slide47,'Race pin')
  rod(peg49,N,[1.074,0,0],[1.159,0,0],.155,.127,16,0)
@@ -5482,65 +5396,6 @@ for(let si=0;si<2;si++){
   disc(slide47,G,1.024,0,k*.218,.049,.013,8)
   disc(slide47,N,1.024,0,k*.226,.026,.005,6)
  }
- // A pair of retractable ball followers bears on the free sector of
- // the race once the shoulder is alongside the chest. Opposite the rear drive.
- const jamb=neck15.getObjectsByProperty('name','Throat frame')[si]
- const followers=[]
- for(const z of [.156,-.15]){
-   const plate13=group(jamb,'Shoulder steady',1.8762,2.497,z)
-   plate13.scale.x=1/.91
-   plate(plate13,N,.009,0,0,.018,.269,.29,.008)
-   for(const k of [-1,1])for(const h of [-1,1])
-     rod(plate13,G,[.018,.10*k,.11*h],[.031,.10*k,.11*h],.018,.018,8)
-   const pivot=group(plate13,'Steady pivot',.096,0,0)
-   const base=group(plate13,'Steady bush',.096,0,0)
-   base.rotation.y=-pi/2
-   const profile=[]
-   for(let i=0;i<=10;i++){
-     const a=.61*i/10
-     profile.push(new T.Vector2(.0735*Math.sin(a),.0735*Math.cos(a)))
-   }
-   profile.push(new T.Vector2(.085,.060),new T.Vector2(.113,.0779),new T.Vector2(0,.078))
-   obj(base,new T.LatheGeometry(profile,44),D,0,0,0,26).rotation.x=pi/2
-   // Lathe the spherical bearing with a flat land for the cylinder.
-   function ball(parent,r,t,c){
-     const p=[]
-     for(let i=0;i<=14;i++){
-       const a=Math.acos(-t/r)*i/14
-       p.push(new T.Vector2(r*Math.sin(a),-r*Math.cos(a)))
-     }
-     p.push(new T.Vector2(0,t))
-     obj(parent,new T.LatheGeometry(p,24),c,0,0,0,0).rotation.x=pi/2
-   }
-   ball(pivot,.073,.053,B)
-   disc(pivot,A,0,0,.0562,.085,.006,20)
-   const sleeves=[]
-   for(let i=0;i<5;i++){
-     const barrel=group(pivot,'Steady sleeve')
-     const outer=.085-.011*i
-     bearingRing(barrel,[N,O,D,G,W][i],0,outer-.009,outer,.114,20)
-     if(!i)bearingRing(barrel,G,.088,outer+.0001,outer+.009,.018,20)
-     sleeves.push(barrel)
-   }
-   const roller=group(pivot,'Race follower')
-   roller.rotation.y=pi
-   ball(roller,.070,.056,0xeb8c24)
-   followers.push(n=>{
-     const t=clampAt(1016,1046)-clampAt(1460,1475)
-     const aimTime=clampAt(980,1015)-clampAt(1476,1491)
-     const anchor=guide47.worldToLocal(base.getWorldPosition(new V()))
-     anchor.y=0
-     // Approach the rim from outside so the roller clears the shoulder of the rail.
-     anchor.setLength(.9722+.16*t*(1-t))
-     const aim=plate13.worldToLocal(guide47.localToWorld(anchor)).sub(base.position)
-     const span=.235+(aim.length()-.235)*t
-     const axis=new V(1,-.48,0).normalize().lerp(aim.normalize(),aimTime).normalize()
-     pivot.quaternion.setFromUnitVectors(new V(0,0,1),axis)
-     roller.position.z=span
-     sleeves.forEach((barrel,i)=>barrel.position.z=.0593+i*(span-.2294)/4)
-   })
- }
-
  let clevis=group(pad,'Shoulder clevis'),links14=[]
 
  for(let j=0;j<2;j++){
@@ -5850,7 +5705,7 @@ for(let si=0;si<2;si++){
  journal.position.set(len/2,.98*Math.sin(angle),0)
 
  clevis.userData.span=len
- for(const update of followers)update(n)
+
 
  }
 
@@ -5881,6 +5736,9 @@ for(let a of stacks){
  let offset=surf.userData.wall||.057
 
  let back=-offset-.043
+ if(a.kind==='shoulder'){
+  a.jets=rocketRack(sidewall,back-.0686)
+ }
  if(a.kind==='calf'||a.kind==='back'){
   const radius=mid.length(), halfDiagonal=Math.hypot(w*.354,h*.378)
   const recess=radius-Math.sqrt(radius*radius-halfDiagonal*halfDiagonal)
@@ -5899,16 +5757,13 @@ for(let a of stacks){
    plate(foot,N,0,0,(span+.092)/2,.193,.157,span-.092,.02)
    for(const j of [-1,1])box(foot,O,j*.0985,0,.37,.004,.087,.42)
  }
+ if(a.kind==='shoulder')continue
  let brace=kit(sidewall,'Internal rib stack')
 
  for(let j=0;j<8;j++){
 
  let y=h*(j-3.5)*.086
 
- if(a.kind==='shoulder'&&j<3){
-  brace.piece(0,y,back-.087,w*.703,.051,.036,j%2?D:N)
-  continue
- }
  brace.piece(0,y,back-.103,w*.703,.051,.108,j%2?D:N)
 
  brace.piece(0,y+.018,back-.159,w*.589,.014,.014,B)
@@ -6083,10 +5938,13 @@ for(let j=0;j<7;j++){
 
  const shutter=group(hinge,'Sector',0,0,.1072)
  const v=new T.Shape()
- v.moveTo(.005,.005)
- v.absarc(0,0,.433,.012,.69,false)
+ // A move followed by an arc loses the centre point in Three.js.
+ // Draw both radial edges explicitly, including the shared centre.
+ v.moveTo(0,0);v.lineTo(.465,0)
+ v.absarc(0,0,.465,0,.69,false)
  v.lineTo(.395,.325);v.lineTo(.325,.395)
- v.absarc(0,0,.433,pi/2-.69,pi/2-.012,false)
+ v.absarc(0,0,.465,pi/2-.69,pi/2,false)
+ v.lineTo(0,0)
  v.closePath()
  obj(shutter,new T.ExtrudeGeometry(v,{depth:.025,bevelEnabled:false}),k%2?0x596f89:0x637a93,0,0,0,26)
  line(shutter,D,[.077,.011,.026],[.077,.171,.026],[.129,.197,.026],[.129,.388,.026])
@@ -7383,13 +7241,13 @@ let intro39=0,shellFrame52;var view42=-1;function show(n){intro39=1-clampAt(289,
 
  let u=clampAt(500,621)
 
- let pivot=stacks[14].carriage.getObjectByName('Shield clevis')
+ let pivot=stacks[14].carriage.getObjectByName('Pauldron magazine')
 
- target=pivot.getWorldPosition(new V()).lerp(rigs[1].arm.getWorldPosition(new V()),.41)
+ target=pivot.getWorldPosition(new V()).lerp(rigs[1].arm.getWorldPosition(new V()),.14)
 
  dist=7.87-1.83*clampAt(501,532)+1.68*clampAt(577,621)
 
- az=.55-1.23*u;alt=.407-.242*u
+ az=-.46-.65*u;alt=-.23-.07*u
 
  }
 
@@ -7911,7 +7769,7 @@ el('#focusPart').onchange=e=>{
 
 el('#abs').onclick=()=>{pause();locked=false;delta=tilt=0;magnify=1;el('#mode').textContent='Full view';seek(1008)}
 
-el('#hinge').onclick=()=>{pause();if(inspecting)inspectionToggle(false);jointCam20=true;feetView=kneeView=locked=false;delta=tilt=0;magnify=1;el('#mode').textContent='Full view';seek(500)}
+el('#hinge').onclick=()=>{pause();if(inspecting)inspectionToggle(false);jointCam20=true;feetView=kneeView=locked=false;delta=tilt=0;magnify=1;el('#mode').textContent='Full view';seek(575)}
 
 for(let b of document.querySelectorAll('#start,#inspect,#flight,#mode,#robot,#joint,#abs,#pelvis,#arms,#flex,#knee,#feet'))b.addEventListener('click',()=>{jointCam20=false},true)
 
