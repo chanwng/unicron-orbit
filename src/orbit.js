@@ -1136,11 +1136,15 @@ for(let sign of [-1,1]){
 
  line(guard17,A,l,top,r,p2,tip,p,l);line(guard17,A,l,mid,tip);line(guard17,A,mid,r)
 
- rod(thigh,A,[-.752,-2.409,0],[.752,-2.409,0],.51);rod(thigh,O,[.75,-2.409,0],[.874,-2.409,0],.428)
+ const pivot=group(thigh,'Upper knee axle',0,-2.409,0)
+ rod(pivot,A,[-.72,0,0],[.72,0,0],.51)
+ rod(pivot,N,[-.898,0,0],[.898,0,0],.093)
+ rod(pivot,O,[.898,0,0],[.923,0,0],.428)
+ rod(pivot,O,[-.938,0,0],[-.898,0,0],.221)
 
- rod(thigh,R,[.876,-2.409,0],[.912,-2.409,0],.314)
+ rod(pivot,R,[.923,0,0],[.938,0,0],.314)
 
- rod(thigh,O,[.91,-2.409,0],[.938,-2.409,0],.215)
+ rod(pivot,O,[.938,0,0],[.944,0,0],.215)
 
  let shin=group(thigh,'Greave',0,-2.409,0);shin.scale.set(.992,.992,.992);shin.rotation.x=.326
 
@@ -1150,13 +1154,33 @@ for(let sign of [-1,1]){
  plate(front,D,0,-1.665,.86,1.446,2.15,.145,.135)
  plate(front,N,0,-1.72,.782,.64,1.93,.011,.08)
  for(const s of [-1,1]){
-  const wing=group(casing,'Greave wing',s*.682,-1.68,.739)
+  // Fixed hinge lugs and two tracks transfer load to the front plate.
+  for(const h of [-.69,.69])plate(front,D,s*.682,-1.68+h,.714,.108,.142,.169,.018)
+  const wing=group(casing,'Greave wing',s*.682,-1.68,.631)
+  // An inner side shell rides rigidly on the outer guide. Keep both
+  // tongues engaged as the rear hinge travels to its seated position.
   const leaf=group(wing,'Greave leaf',0,0,-.638)
+  const cheek=group(wing,'Calf side shell',-s*.111,0,-.312)
+  cheek.rotation.y=-s*pi/2
+  plate(cheek,D,0,0,0,.439,1.93,.065,.05)
+  plate(cheek,N,-s*.016,0,.039,.388,1.71,.013,.032)
+  plate(cheek,B,0,.308,.056,.36,.95,.022,.064)
+  for(let y of [-.37,-.52,-.67])
+   plate(cheek,K,0,y,.054,.234,.084,.019,.022)
+  for(let y of [-.83,.83]){
+   plate(cheek,D,0,y,.038,.417,.128,.024,.03)
+   box(cheek,O,0,y,.056,.313,.026,.012)
+   box(cheek,N,-s*.257,y,-.0455,.126,.092,.035)
+  }
   const web=group(wing,'Greave side plate',0,0,-.319)
   web.rotation.y=s*pi/2
-  plate(web,D,0,0,0,.54,1.976,.036,.06)
+  plate(web,D,0,0,-.014,.54,1.976,.064,.06)
   plate(web,N,0,-.035,.024,.411,1.59,.012,.05)
   for(let i=-1;i<=1;i++)plate(web,B,0,i*.46,.034,.37,.385,.008,.039)
+  for(const h of [-.65,.65]){
+    box(web,B,0,h,-.061,.555,.093,.03)
+    box(web,N,0,h,-.0768,.534,.043,.0016)
+  }
   // Alternating hinge barrels wrap a common vertical axle.
   for(const joint of [wing,leaf]){
    rod(joint,N,[0,-1,0],[0,1,0],.033,.033,12)
@@ -1166,7 +1190,7 @@ for(let sign of [-1,1]){
    }
   }
   const shield=group(leaf,'Rear half shield',-s*.379,0,0)
-  plate(shield,D,0,0,0,.584,1.964,.034,.061)
+  plate(shield,D,0,0,.034,.584,1.964,.102,.061)
   plate(shield,N,s*.018,0,-.022,.458,1.71,.01,.052)
   plate(shield,B,s*.018,.206,-.032,.382,1.116,.01,.047)
   for(let j=0;j<4;j++)box(shield,K,s*.018,-.449-j*.092,-.032,.319,.039,.01)
@@ -1185,7 +1209,7 @@ for(let sign of [-1,1]){
  }
  let kneecap=group(shin,'Knee vent',0,-.193,.677)
 
- loft(kneecap,N,[[-.688,.751,.286],[.257,.734,.301],[.374,.537,.186]],10,.49)
+ loft(kneecap,N,[[-.384,.692,.268],[.257,.734,.301],[.374,.537,.186]],10,.49)
 
  plate(kneecap,K,0,.267,.29,.852,.213,.084,.077)
 
@@ -1212,6 +1236,18 @@ for(let sign of [-1,1]){
 
  let boot=group(shin,'Split toe',0,-3.26,0);boot.rotation.x=-.096
 
+ const ankle=group(shin,'Ankle fork')
+ const anklePin=group(boot,'Ankle pin',0,0,.81)
+ rod(anklePin,N,[-1.094,0,0],[1.094,0,0],.076,.076,20)
+ for(const s of [-1,1]){
+  const lug=group(ankle,'Ankle bearing',s*1.082,-3.26,.81)
+  lug.rotation.y=s*pi/2
+  disc(lug,D,0,0,0,.157,.105,20)
+  disc(lug,O,0,0,.072,.109,.039,20)
+  disc(lug,G,0,0,.101,.057,.019,8)
+  rod(ankle,N,[s*.681,-2.444,.83],[s*1.082,-2.734,.81],.082,.082,12)
+  rod(ankle,D,[s*1.082,-2.734,.81],[s*1.082,-3.26,.81],.081,.081,12)
+ }
  let housing=group(boot,'Toe housing')
 
  plate(housing,N,0,-.332,-.701,1.953,.808,.577,.069)
@@ -3231,7 +3267,7 @@ for(let [si,r] of rigs.entries()){
 
  let pin1=bearing.clone().addScaledVector(xAxis,-w*.24),pin2=bearing.clone().addScaledVector(xAxis,w*.24)
 
- if(!flip&&!['hip','calf','flank','wrist','collar','sole'].includes(kind))rod(carriage,N,pin1.toArray(),pin2.toArray(),.086,.086,12,0)
+ if(!flip&&!['back','hip','calf','flank','wrist','collar','sole'].includes(kind))rod(carriage,N,pin1.toArray(),pin2.toArray(),.086,.086,12,0)
 
  if(kind==='sole'){
 
@@ -3717,7 +3753,23 @@ sectors.push({m,angle,R,trim,cover,rim40})
 
  r.dock29=group(carriage,'Outer yoke',0,-.28*h,.168)
 
- const bridge51=group(side,'Dorsal fork',.946,1.654,-2.4515)
+ const bridge51=group(side,'Dorsal fork',.946,1.875,-2.265)
+ assembly.backBase=bridge51
+ // The piston attaches to the inside of the last folding plate. The
+ // mounting ears and the rod tip use exactly the same moving pivot.
+ const skin=sectors[2].m
+ const mount=group(skin,'Dorsal bearing',0,-.63,skin.geometry.attributes.position.getZ(157)-.73)
+ assembly.backMount=mount
+ for(const k of [-1,1]){
+   const lug=group(mount,'Back clevis',k*.327,0,0)
+   lug.rotation.y=pi/2
+   plate(lug,D,-.1119,0,0,.3158,.263,.062,.04)
+   box(lug,N,-.31855,.061,0,.0975,.103,.062)
+   disc(lug,N,0,0,0,.15,.074,16)
+   disc(lug,O,0,0,k*.048,.104,.023,16)
+   disc(lug,G,0,0,k*.069,.056,.022,8)
+ }
+ for(const k of [-1,1])rod(mount,N,[k*.209,0,0],[k*.29,0,0],.044,.044,16)
  plate(bridge51,N,.028,0,.359,.684,.532,.088,.063)
  plate(bridge51,D,.022,0,.309,.676,.421,.052,.041)
  for(let k of [-1,1]){
@@ -3733,15 +3785,22 @@ sectors.push({m,angle,R,trim,cover,rim40})
   obj(cheek51,new T.RingGeometry(.198,.226,32),0xb76221,0,0,-.035*k,0)
   for(let j of [-1,1])disc(cheek51,G,.232,j*.113,-.04*k,.024,.012,8)
  }
- let braces29=[-.36,.36].map(d=>telescope(carriage,'Yoke link',13,.149,.088,D,G))
+ // The two links swivel on stationary bosses on the first plate.
+ const braces29=[-.36,.36].map(d=>{
+   const seat=group(carriage,'Yoke seat',0,d-.38,.335)
+   const depth=d<0?.306:.244
+   disc(seat,D,0,0,-.194,.115,.067,16)
+   rod(seat,N,[0,0,-.2275],[0,0,-depth],.078,.002,16)
+   return {seat,d,drive:telescope(carriage,'Yoke link',20,.18,.088,D,G)}
+ })
 
  gate.push(()=>{
 
  let a=clampAt(461,521),b=clampAt(522,567)
 
- r.dock29.position.set(-1.59*b-.59*clampAt(732,813)-.51*(clampAt(650,716)-clampAt(800,843))+.36*clampAt(765,829),-.28*h+.57*a+.52*b,.344+.484*a-.49*b+.93*(clampAt(619,664)-clampAt(785,837))+.354*clampAt(768,820))
+ r.dock29.position.set(-1.59*b-.59*clampAt(732,813)-.51*(clampAt(650,716)-clampAt(800,843))+.36*clampAt(765,829),-.28*h+.57*a+.52*b,.672+.484*a-.49*b+.93*(clampAt(619,664)-clampAt(785,837))+.354*clampAt(768,820))
 
- for(let [i,d] of [-.36,.36].entries())braces29[i](new V(-1.36*b,d-.28*h+.68*a,.072),new V(0,d,-.067).add(r.dock29.position))
+ for(const {seat,d,drive} of braces29)drive(seat.position,new V(0,d,-.189).add(r.dock29.position))
 
  })
 
@@ -3754,11 +3813,11 @@ sectors.push({m,angle,R,trim,cover,rim40})
  }
 
 let couple35=null
-if(['flank','hip','calf','collar','sole'].includes(kind)){
+if(['flank','hip','collar','sole'].includes(kind)){
  const high=kind==='collar'&&count===5,low=kind==='collar'&&!high
  const finish=high?832:t1
  const skin=kind==='hip'?.234:kind==='flank'?.389:count===5?.373:.207
- const far=kind==='hip'?.657:kind==='calf'?.652:kind==='flank'?.644:high?.673:low?.751:count===5?.705:.571
+ const far=kind==='hip'?.657:kind==='flank'?.644:high?.673:low?.751:count===5?.705:.571
  const y35=low?.22:kind==='hip'?-.133:kind==='sole'&&count===3?-.12:0
  const shoe=group(carriage,'Armor foot '+kind,0,y35,-skin)
  const base=group(side,'Docking frame '+kind)
@@ -3842,7 +3901,6 @@ if(['flank','hip','calf','collar','sole'].includes(kind)){
  couple35=(end,q)=>{
  base.position.copy(end);base.quaternion.copy(q)
  if(kind==="hip")bed.position.z=-skin-.45*(1-clampAt(333,370))
- if(kind==="calf")bed.position.z=-skin+.16*(clampAt(360,380)-clampAt(420,460))
  if(kind==='collar'){
  let backing=r.dock29.parent
  let dockSeat=side.worldToLocal(backing.localToWorld(new V((high?-.177:-.163)+.81*(1-clampAt(469,531)),high?.73:-1.4,high?1.105:.998)))
@@ -4155,7 +4213,12 @@ if(['flank','hip','calf','collar','sole'].includes(kind)){
 
  }
 
- if(kind==='back')behind.set(.946,1.654,-2.4515)
+ if(kind==='back'){
+   behind.copy(assembly.backBase.position)
+   const mount=assembly.backMount,skin=mount.parent
+   pivot.copy(mount.position).applyQuaternion(skin.quaternion).add(skin.position)
+     .applyQuaternion(carriage.quaternion).add(carriage.position)
+ }
  assembly.span17=behind.distanceTo(pivot)
 
  if(link19){
@@ -4199,6 +4262,8 @@ if(['flank','hip','calf','collar','sole'].includes(kind)){
  hub20.rotation.z=Math.atan2(-localRod54.x,localRod54.y)
  rail(bend,fork)
 
+ }else if(kind==='back'){
+   rail(behind,pivot,assembly.backBase.quaternion,carriage.quaternion.clone().multiply(assembly.backMount.parent.quaternion))
  }else rail(behind,pivot,rot,direction)
 
  if(kind=='shoulder')end.y+=.344*(clampAt(645,681)-clampAt(930,1000))+1.07*clampAt(1493,1512)
@@ -4655,21 +4720,30 @@ for(let r of rigs){
   box(frame48,B,0,.228*k,.104,1.942,.051,.055)
   for(let x of [-.926,.926])disc(frame48,G,x,.228*k,.137,.037,.022,8)
  }
- // Bridge the rail bed to the pelvis through the full stow stroke.
- plate(frame48,N,-1.17,0,.314,.562,.386,.758,.048)
- plate(frame48,D,-1.004,0,.02,.154,.526,.236,.032)
+ // Two orthogonal ways carry the entire crossbeam, without resizing it.
+ const ways=group(half,'Pelvic ways',.362,-.462,-.733)
+ box(ways,N,-.045,0,.115,.118,.276,.788)
+ for(const h of [-.098,.098])box(ways,B,.032,h,0,.062,.049,.854)
+ const saddle=group(ways,'Pelvic saddle')
+ box(saddle,D,.088,0,0,.05,.293,.191)
+ for(const z of [-.104,.104]){
+  box(saddle,B,.092,.3,z,.077,1.16,.052)
+  for(const y of [-.244,.844])disc(saddle,G,.092,y,z+.029,.024,.012,8)
+ }
+ plate(frame48,N,-1.02,0,0,.142,.364,.151,.031)
+ for(const z of [-.104,.104])box(frame48,D,-1.012,0,z,.094,.303,.052)
  const fixed48=group(slide,'Hip guide',.324,-.468,-.689)
- plate(fixed48,N,0,0,-.025,.449,1.978,.123,.052)
+ plate(fixed48,N,0,0,-.025,.449,1.172,.123,.052)
  for(let k of [-1,1]){
-  plate(fixed48,D,.183*k,0,.103,.082,1.945,.167,.021)
-  box(fixed48,B,.183*k,0,.191,.055,1.84,.014)
-  for(let y of [-.903,.903])disc(fixed48,G,.183*k,y,.2,.027,.015,8)
+  plate(fixed48,D,.183*k,0,.103,.082,1.14,.167,.021)
+  box(fixed48,B,.183*k,0,.191,.055,1.08,.014)
+  for(let y of [-.513,.513])disc(fixed48,G,.183*k,y,.2,.027,.015,8)
  }
  const inner48=group(fixed48,'Telescopic channel')
- plate(inner48,B,0,0,.076,.267,1.924,.061,.025)
+ plate(inner48,B,0,0,.076,.267,1.126,.061,.025)
  for(let k of [-1,1]){
-  box(inner48,D,k*.109,0,.146,.039,1.895,.079)
-  box(inner48,0xc1692d,k*.109,0,.191,.018,1.825,.009)
+  box(inner48,D,k*.109,0,.146,.039,1.098,.079)
+  box(inner48,0xc1692d,k*.109,0,.191,.018,1.069,.009)
  }
  const runner48=group(lift,'Hip roller shoe',.324,0,-.534)
  plate(runner48,N,0,0,0,.164,.382,.082,.025)
@@ -4687,7 +4761,7 @@ for(let r of rigs){
  disc(rim48,N,.012,0,.09,.056,.012,16)
  disc(rim48,G,.012,0,.102,.037,.012,8)
  plate(runner48,D,.251,0,.008,.189,.229,.116,.023)
- const axle48=rod(lift,N,[-.364,0,0],[.647,0,0],.309,.309,28)
+ rod(lift,N,[-.364,0,0],[.647,0,0],.309,.309,28).name='Hip axle'
 
  let cheek=group(lift,'Outer bearing',.647,0,0)
 
@@ -4781,44 +4855,48 @@ for(let r of rigs){
 
  }
 
- let knuckle29=group(r.leg,'Knee return',0,-2.409,0)
-
- let second29=group(knuckle29,'Knee follower',0,-.698,0)
-
- for(let side of [-1,1]){
-
-  let x=side*.403
-
-  for(let [part,dx] of [[knuckle29,0],[second29,.151*side]]){
-
-   plate(part,N,x+dx,-.349,0,.141,.704,.282,.061)
-
-   plate(part,B,x+dx,-.349,.144,.106,.442,.025,.023)
-
-  }
-
-  for(let [part,y] of [[knuckle29,0],[second29,0],[second29,-.698]]){
-
-   rod(part,D,[side*.287,y,0],[side*.639,y,0],.162,.162,20)
-
-   rod(part,O,[side*.639,y,0],[side*.675,y,0],.124,.124,20)
-
-   rod(part,G,[side*.675,y,0],[side*.693,y,0],.078,.078,8)
-
-  }
-
+ // Twin slotted forks hold the knee pin. Both shoes share the shin axis.
+ const fork=group(r.leg,'Knee guide',0,-2.409,0)
+ const shoe=group(fork,'Knee slide')
+ rod(shoe,N,[-.898,0,0],[.898,0,0],.091,.091,24)
+ for(const sign of [-1,1]){
+   const rail=group(fork,'Knee slot',sign*.792,0,-.68)
+   rail.rotation.y=sign*pi/2
+   for(const y of [-.174,.174]){
+     plate(rail,D,0,y,0,1.648,.139,.142,.043)
+     plate(rail,N,0,y,.079,1.4,.069,.016,.018)
+     box(rail,B,0,y,.091,1.26,.023,.008)
+   }
+   for(const end of [-1,1]){
+     plate(rail,D,end*.82,0,0,.082,.28,.14,.021)
+     disc(rail,G,end*.82,0,.08,.031,.022,8)
+   }
+   const hub=group(shoe,'Knee slide cap',sign*.898,0,0)
+   hub.rotation.y=sign*pi/2
+   disc(hub,N,0,0,.025,.157,.05,20)
+   disc(hub,O,0,0,.063,.12,.026,20)
+   disc(hub,G,0,0,.085,.061,.02,8)
  }
-
+ // A clevis ties the lower pin to the kneecap instead of leaving
+ // the armour cantilevered in space.
+ const yoke=group(r.shin,'Shin clevis')
+ for(const sign of [-1,1]){
+  const x=.44*sign
+  rod(yoke,D,[x-.116,0,0],[x+.116,0,0],.168,.168,24)
+  plate(yoke,N,x,-.076,.286,.192,.264,.433,.043).rotation.x=.26
+  plate(yoke,B,x,-.279,.594,.212,.454,.183,.049)
+  plate(yoke,D,x,-.553,.839,.152,.073,.093,.02)
+ }
  r.align26=()=>{
 
- // Solve the two return arms from the actual knee pin after the stow offsets.
+ // Apply stow offsets before solving the guided knee.
  const compact50=1-clampAt(317,349)
   r.leg.rotation.x-=.27*compact50
   r.shin.rotation.x+=.125*compact50+.365*intro39
   const tuck51=1-clampAt(314,350), toes51=1-clampAt(334,360)
   r.shin.rotation.x-=.275*tuck51+.311*intro39
   r.foot.rotation.x-=.54*toes51+.217*intro39
-  if(toes51>0)r.foot.position.set(0,-3.26+.81*Math.sin(r.foot.rotation.x),.81*(1-Math.cos(r.foot.rotation.x)))
+  r.foot.position.set(0,-3.26+.81*Math.sin(r.foot.rotation.x),.81*(1-Math.cos(r.foot.rotation.x)))
   r.shin.position.z+=.67*intro39
   r.leg.position.y=Math.min(r.leg.position.y,-.755)+.129*compact50
   r.leg.position.x+=.82*(1-clampAt(382,432))-.08*(1-clampAt(322,350))+.154*(clampAt(375,395)-clampAt(466,504))
@@ -4829,15 +4907,19 @@ for(let r of rigs){
   const pinBefore=r.shin.position.clone().multiply(r.leg.scale).applyQuaternion(r.leg.quaternion)
   r.shin.rotation.x-=unfold
   if(unfold>0)r.leg.rotateX(unfold)
+  // Pivot the guides along the bisector. Pin travel is driven only by flexion.
+  const flex=clampAt(.35,2.6,r.shin.rotation.x)
+  const stroke=.88+.435*flex
+  fork.rotation.x=(r.shin.rotation.x-pi)*.5
+  shoe.position.z=-stroke
+  r.shin.position.copy(shoe.position).applyQuaternion(fork.quaternion).add(fork.position)
   const correction=pinBefore.sub(r.shin.position.clone().multiply(r.leg.scale).applyQuaternion(r.leg.quaternion))
+  correction.multiplyScalar(1-.8*clampAt(570,730))
   r.leg.position.add(correction)
-  const delta51=r.shin.position.clone().sub(knuckle29.position)
-  const arc51=Math.acos(Math.min(1,delta51.length()/1.396))
-  knuckle29.rotation.x=Math.atan2(-delta51.z,-delta51.y)-arc51
-  second29.rotation.x=2*arc51
   slide.position.set(r.leg.position.x,0,-.015-.156*compact50-.47*intro39)
   slide.position.z+=correction.z
   frame48.position.z=slide.position.z-.854
+  saddle.position.z=frame48.position.z-ways.position.z
 
  // Outboard hinge first. Hold the two rear leaves apart until the
  // leg clears the pelvis, then close them on the centre seam.
@@ -4847,34 +4929,17 @@ for(let r of rigs){
   const s=Math.sign(wing.position.x)
   if(!s)continue
   wing.rotation.y=s*wingAngle
-  wing.children[0].rotation.y=-s*(2*wingAngle+pi/2*(1-latch))
+  const leaf=wing.children[0]
+  leaf.position.z=-.638-.388*clampAt(471,550)
+  wing.getObjectByName("Calf side shell").position.z=leaf.position.z+.326
+  leaf.rotation.y=-s*(2*wingAngle+pi/2*(1-latch))
  }
- // Nest both tracks inside the pelvis until the folded greave clears.
- const open48=clampAt(374,402)
- const width48=.55+.45*open48
- const trackX=.16+open48*(slide.position.x+.324-.16)
- frame48.scale.x=.125+.875*open48
- frame48.position.x=.17+1.356*open48
- fixed48.scale.x=runner48.scale.x=rim48.scale.x=width48
- fixed48.position.x=runner48.position.x=trackX-slide.position.x
- rim48.position.x=runner48.position.x+.248*width48
- // Extend the pin from the shoe only once the shin has passed below it.
- const pinOut48=clampAt(355,378)
- const pinStart48=.04+open48*(slide.position.x-.364-.04)
- const pinEnd48=.18+pinOut48*(slide.position.x+.647-.18)
- axle48.scale.y=(pinEnd48-pinStart48)/1.011
- axle48.position.x=(pinStart48+pinEnd48)/2-slide.position.x
- cheek.position.x=pinEnd48-slide.position.x
- // The rotating front ring shares the bearing center throughout the pin stroke.
- race.position.x=cheek.position.x
- const lean=.18*(clampAt(364,374)-clampAt(397,426))
- const rise=-.468-r.leg.position.y
- fixed48.rotation.x=runner48.rotation.x=lean
- fixed48.position.y=r.leg.position.y+rise*Math.cos(lean)+.155*Math.sin(lean)
- fixed48.position.z=-.534+rise*Math.sin(lean)-.155*Math.cos(lean)
+ // Constant-length crossbeam and pivot. The vertical shoe follows the
+ // hip centre, with a short inner rail for the lower part of its stroke.
+ const bedY=-.475+.68*(1-clampAt(310,360,shellFrame52))
+ frame48.position.y=fixed48.position.y=bedY
  lift.position.y=r.leg.position.y
- inner48.position.y=Math.max(-.346,lift.position.y+.468-.682)
-
+ inner48.position.y=Math.min(0,lift.position.y-bedY+.355)
  pitch.rotation.x=r.leg.rotation.x
 
  r.leg.position.set(0,0,0);r.leg.rotation.x=0
@@ -5510,6 +5575,14 @@ for(let a of stacks){
 
  plate(sidewall,0x303a4c,0,0,back,w*.708,h*.756,.137,.05)
 
+ // The rear planet plate carries two fixed shoes between its central ribs.
+ if(a.kind==='calf')for(const k of [-1,1]){
+   const foot=group(sidewall,'Calf standoff',k*.316206,0,-1.1332)
+   const span=back-.0685-foot.position.z
+   plate(foot,D,0,0,.046,.254,.198,.092,.027)
+   plate(foot,N,0,0,(span+.092)/2,.193,.157,span-.092,.02)
+   for(const j of [-1,1])box(foot,O,j*.0985,0,.37,.004,.087,.42)
+ }
  let brace=kit(sidewall,'Internal rib stack')
 
  for(let j=0;j<8;j++){
@@ -5954,7 +6027,7 @@ const knees17=[]
 
 for(let [i,r] of rigs.entries()){
 
- let base=group(r.shin,'Patella bridge',0,-.344,.971)
+ let base=group(r.shin,'Patella bridge',0,-.344,.963)
 
  plate(base,N,0,0,.193,1.195,.233,.43,.074)
 
@@ -6011,7 +6084,7 @@ for(let [i,r] of rigs.entries()){
 
  let store=1-clampAt(580,690)
 
- base.position.z=1.211-.606*store+.222*clampAt(784,869)
+
 
  joint.rotation.x=-((j===0?1.39:.466)*(1-store)+(j===0?.085:1.49)*store)*(1-clampAt(t,t+38))+(j==0?-.148:j===1?.056:.053)*clampAt(t,t+38)
 
@@ -6407,7 +6480,7 @@ root.traverse(o=>{
 
  else if(/Pinion|Pitman|Drive face|Reduction case|Pivot|Bearing|bearing|Rocker|Trunnion|Crank/.test(names))k=red?2:(m.color.b>.18?1:3)
 
- else if(/Knee follower|Knee return|Central ram|Side rib|Hip traverse|Hip carriage|Clavicle return|Throat frame|socket lining|Upper leg|Dorsal return|Shoulder clevis/.test(names)&&!red&&!m.map)k=3
+ else if(/Knee slot|Shin clevis|Central ram|Side rib|Hip traverse|Hip carriage|Clavicle return|Throat frame|socket lining|Upper leg|Dorsal return|Shoulder clevis/.test(names)&&!red&&!m.map)k=3
 
  else if(m.map||/Horn|Crown|Forearm|Brachial shield|Iris housing|Wrist bezel/.test(names))k=6
 
@@ -6663,7 +6736,7 @@ function transform(n){for(let fn of knees17)fn(n);for(let fn of pulses17)fn(n);
 
  r.foot.rotation.x-=bend*.92+.09*u
 
- r.foot.position.y-=.171*u+.27*flex17
+
 
  let fold30=1-clampAt(469,543)
 

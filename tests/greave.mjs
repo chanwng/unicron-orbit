@@ -2,6 +2,7 @@
 // This checks surface crossings, not containment or contact between coplanar faces.
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
+import {parts,separate} from './leg-rules.mjs'
 import * as three from 'three'
 
 const stub = new Proxy(function(){}, {
@@ -72,6 +73,83 @@ const others = against ? named(against) : [model]
 assert(!target || target !== against,'Choose two different assemblies')
 
 assert(Number.isInteger(first) && Number.isInteger(last) && first >= 261 && first <= last && last <= 1700)
+const pairs = target ? [] : separate.map(([a,b])=>[named(a),named(b)])
+const feet = named('Calf standoff')
+assert.equal(feet.length,4)
+const rearPistons=named('back slide')
+assert.equal(rearPistons.length,2)
+const joints = []
+for (const leg of legs) {
+  const half = leg.slide.parent
+  const find = name => {
+    if (name === 'body mount') return [half]
+    const list = []
+    half.traverse(o=>{if(o.name===name)list.push(o)})
+    return list
+  }
+  for(const [name,[base,rule,copies=1]] of Object.entries(parts)){
+    const nodes=find(name), parents=find(base)
+    assert.equal(nodes.length,copies,name)
+    assert(parents.length===1 || parents.length===copies,base)
+    nodes.forEach((o,i)=>joints.push({o,base:parents[i]||parents[0],rule}))
+  }
+}
+function checkJoints(frame){
+  for(const joint of joints){
+    const {o,base,rule}=joint
+    joint.scale ??= o.scale.clone()
+    assert(o.scale.equals(joint.scale),'Part resized '+o.name+' at F'+frame)
+    const m=base.matrixWorld.clone().invert().multiply(o.matrixWorld)
+    joint.initial ??= m.clone()
+    const [mode,axis]=rule.split(' '), i='XYZ'.indexOf(axis)
+    const msg=o.name+' violated '+rule+' at F'+frame
+    if(mode==='rotate'){
+      const delta=m.clone().multiply(joint.initial.clone().invert())
+      const q=new three.Quaternion().setFromRotationMatrix(delta)
+      assert(Math.abs(q.length()-1)<1e-6 && q.toArray().slice(0,3).every((v,j)=>i===j||Math.abs(v)<1e-6),msg)
+      assert(m.elements.slice(12,15).every((v,j)=>Math.abs(v-joint.initial.elements[12+j])<1e-6),msg)
+    } else assert(m.elements.every((v,j)=> (mode==='slide'&&j===12+i) || Math.abs(v-joint.initial.elements[j])<1e-6),msg)
+  }
+  for(const rail of rearPistons){
+    const mount=rail.parent.getObjectByName('Dorsal bearing')
+    const end=mount.getWorldPosition(new three.Vector3())
+    const start=rail.parent.getObjectByName('Dorsal fork').getWorldPosition(new three.Vector3())
+    const pins=rail.parent.children.filter(o=>o.name==='Pivot back slide')
+    assert.equal(pins.length,2)
+    const length=rail.worldToLocal(end.clone()).y
+    assert(length>=.58 && length<=20*.58,'Dorsal piston stroke at F'+frame)
+    assert(rail.localToWorld(new three.Vector3(0,length,0)).distanceTo(end)<1e-6 &&
+      rail.getWorldPosition(new three.Vector3()).distanceTo(start)<1e-6 &&
+      pins[0].getWorldPosition(new three.Vector3()).distanceTo(start)<1e-6 &&
+      pins[1].getWorldPosition(new three.Vector3()).distanceTo(end)<1e-6,'Dorsal pivot separated at F'+frame)
+  }
+  if(frame>=909){
+    const available = new Set(feet)
+    for(const panel of shields){
+      const seat=panel.localToWorld(new three.Vector3(0,-.247,-.037))
+      const pad=[...available].find(o=>o.getWorldPosition(new three.Vector3()).distanceTo(seat)<.0004)
+      assert(pad,'Calf plate detached at F'+frame)
+      const normal=new three.Vector3(0,0,1).transformDirection(panel.matrixWorld)
+      assert(normal.dot(new three.Vector3(0,0,1).transformDirection(pad.matrixWorld)) < -.999999,'Calf pad tilted at F'+frame)
+      // Probe the real landing face, including the four corners of the footprint.
+      // A matching transform alone would miss a missing or recessed contact plate.
+      const direction=new three.Vector3(0,0,-1).transformDirection(pad.matrixWorld)
+      for(const [x,y] of [[0,0],[-.09,-.07],[-.09,.07],[.09,-.07],[.09,.07]]){
+        const origin=pad.localToWorld(new three.Vector3(x,y,0))
+        const intoPanel=new three.Raycaster(origin.clone().addScaledVector(direction,-.02),direction,0,.04)
+        const intoPad=new three.Raycaster(origin.clone().addScaledVector(direction,.02),direction.clone().negate(),0,.04)
+        const land=intoPanel.intersectObject(panel,true).find(hit=>hit.object.isMesh)
+        const contact=intoPad.intersectObject(pad,true).find(hit=>hit.object.isMesh)
+        assert(land && contact,'Missing contact face at F'+frame)
+        const gap=land.distance+contact.distance-.04
+        assert(gap>=-1e-7 && gap<=.0004,'Calf pad gap '+gap+' at F'+frame)
+      }
+      available.delete(pad)
+    }
+  }
+}
+const shields=named('Rear half shield')
+assert.equal(shields.length,4)
 let count = 0
 function inspect(leg,frame) {
   const side = legs.indexOf(leg)
@@ -87,18 +165,27 @@ function inspect(leg,frame) {
   const bearing = leg.lift.getObjectByName('Outer bearing')
   assert(ring.getWorldPosition(new three.Vector3()).distanceTo(
     bearing.getWorldPosition(new three.Vector3())) < 1e-6, 'Bearing separated'+tag)
-  const follower = leg.leg.getObjectByName('Knee follower')
-  const tip = new three.Vector3(0,-.698,0).applyMatrix4(follower.matrixWorld)
-  const pin = new three.Vector3().setFromMatrixPosition(leg.shin.matrixWorld)
-  assert(tip.distanceTo(pin) < 1e-6, 'Knee follower lost its pin at '+frame)
+  const fork = leg.leg.getObjectByName('Knee guide')
+  const slide = fork.getObjectByName('Knee slide')
+  assert(fork.getWorldPosition(new three.Vector3()).distanceTo(
+    leg.leg.getObjectByName('Upper knee axle').getWorldPosition(new three.Vector3()))<1e-6,'Upper pin separated'+tag)
+  const pin = leg.shin.getWorldPosition(new three.Vector3())
+  assert(slide.getWorldPosition(new three.Vector3()).distanceTo(pin)<1e-6,'Knee pin disconnected'+tag)
+  assert(slide.position.x===0 && slide.position.y===0 && -slide.position.z>=.88 && -slide.position.z<=1.31501,'Knee slide out of range'+tag)
+  const ankle=leg.foot.getObjectByName('Ankle pin')
+  assert(ankle.getWorldPosition(new three.Vector3()).distanceTo(
+    leg.shin.localToWorld(new three.Vector3(0,-3.26,.81)))<1e-6,'Ankle separated'+tag)
+  const guide=leg.slide.getObjectByName('Hip guide')
+  const channel=guide.getObjectByName('Telescopic channel')
+  assert(Math.abs(leg.lift.position.y-guide.position.y-channel.position.y)<.44,'Shoe left guide'+tag)
   const housing = leg.shin.getObjectByName('Greave housing')
   const wings=housing.children.filter(o=>o.name==='Greave wing')
   assert.equal(wings.length,2)
   housing.traverse(part=>assert(part.scale.equals(new three.Vector3(1,1,1)),'Nonrigid greave'+tag))
   for(const wing of wings){
     const s=Math.sign(wing.position.x),leaf=wing.getObjectByName('Greave leaf')
-    assert(wing.position.equals(new three.Vector3(s*.682,-1.68,.739)), 'Wing pin moved'+tag)
-    assert(leaf.position.equals(new three.Vector3(0,0,-.638)), 'Leaf pin moved'+tag)
+    assert(wing.position.equals(new three.Vector3(s*.682,-1.68,.631)), 'Wing pin moved'+tag)
+    assert(leaf.position.x===0 && leaf.position.y===0 && -leaf.position.z>=.638 && -leaf.position.z<=1.091, 'Rear hinge left guide'+tag)
     for(const joint of [wing,leaf]) assert(joint.rotation.x===0 && joint.rotation.z===0,'Hinge axis'+tag)
     const tooth=leaf.localToWorld(new three.Vector3(-s*.691,0,0))
     assert(s*housing.worldToLocal(tooth).x>-.0101, 'Locking tooth overtravel'+tag)
@@ -109,10 +196,14 @@ function inspect(leg,frame) {
   if (!target) scan(housing,leg.shin,frame,leg.slide.parent.name)
 }
 
-function scan(group,exclude,frame,label) {
+function scan(group,exclude,frame,label,compare=others) {
+  if(compare!==others){
+    const box=new three.Box3().setFromObject(group)
+    if(!compare.some(o=>box.intersectsBox(new three.Box3().setFromObject(o))))return
+  }
   const own = new Set()
   exclude.traverse(node=>own.add(node))
-  if (!target) exclude.getObjectByName("Split toe").traverse(node=>own.delete(node))
+  if (group!==exclude) exclude.getObjectByName("Split toe").traverse(node=>own.delete(node))
   const panels = [], bounds = new three.Box3()
   const instanceMatrix = new three.Matrix4()
   group.traverseVisible(mesh=>{
@@ -127,7 +218,7 @@ function scan(group,exclude,frame,label) {
   if (!panels.length) return
   for(const t of panels) bounds.union(t.bounds)
   const other = new three.Box3()
-  for (const assembly of others) assembly.traverseVisible(mesh => {
+  for (const assembly of compare) assembly.traverseVisible(mesh => {
     if (!mesh.isMesh || mesh.material.blending === three.AdditiveBlending) return
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
     if (own.has(mesh)) return
@@ -157,13 +248,16 @@ function scan(group,exclude,frame,label) {
   }
 }
 assert.equal(legs.length,2)
-const frames = quick ? [261,317,331,351,365,391,438,461,518,570,710,960,1700]
+const frames = quick ? [261,317,331,351,365,391,438,461,517,518,550,570,710,888,909,960,1700]
   : Array.from({length:last-first+1},(_,i)=>first+i)
 for(const n of frames){
   pose(n)
   model.updateMatrixWorld(true)
+  checkJoints(n)
   for (const leg of legs) inspect(leg,n)
+  for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
+  if(!target)for(const pad of feet)scan(pad,pad,n,'Calf support')
   for (const group of targets) scan(group,group,n,group.parent.name)
 }
-console.log(frames.length,'frames checked.',target || 'Greave housing','crossings with',against || 'external assemblies and foot',count)
+console.log(frames.length,'frames checked.',target || 'Greave housing, calf pads and '+pairs.length+' assembly pairs','crossings',against || '',count)
 if (count) process.exitCode = 1

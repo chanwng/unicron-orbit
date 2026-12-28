@@ -1,0 +1,60 @@
+// One entry per leg. The model mirrors the second side above these groups.
+// Limits are in local model units. The shoe translates along the fork's -Z.
+export const parts = {
+  'Pelvic ways':        ['body mount','fixed'],
+  'Pelvic saddle':      ['Pelvic ways','slide Z'],
+  'Pelvic rail bed':    ['Pelvic saddle','slide Y'],
+  'Hip guide':          ['Pelvic rail bed','slide X'],
+  'Telescopic channel': ['Hip guide','slide Y'],
+  'Hip roller shoe':    ['Telescopic channel','slide Y'],
+  'Hip axle':           ['Hip carriage','fixed'],
+  'Outer bearing':      ['Hip axle','fixed'],
+  'Pitch race':         ['Hip carriage','rotate X'],
+  'Femoral shell':      ['Upper leg','fixed'],
+  'Upper knee axle':    ['Upper leg','fixed'],
+  'Knee guide':         ['Upper knee axle','rotate X'],
+  'Knee slide':         ['Knee guide','slide Z'],
+  'Shin clevis':        ['Knee slide','rotate X'],
+  'Knee vent':          ['Greave','fixed'],
+  'Patella bridge':     ['Knee vent','fixed'],
+  'Greave front':       ['Greave','fixed'],
+  'Greave wing':        ['Greave front','rotate Y',2],
+  'Calf side shell':    ['Greave wing','slide Z',2],
+  'Greave leaf':        ['Calf side shell','rotate Y',2],
+  'Rear half shield':   ['Greave leaf','fixed',2],
+  'Ankle fork':         ['Greave','fixed'],
+  'Ankle bearing':      ['Ankle fork','fixed',2],
+  'Ankle pin':          ['Ankle fork','rotate X'],
+  'Split toe':          ['Ankle pin','fixed']
+}
+
+// These interfaces need separation even inside the same assembly tree.
+// Mounts, pin bores and bearing seats have separate alignment checks.
+export const separate = [
+  ['Femoral shell','Knee vent'],
+  ['Femoral shell','Shin clevis'],
+  ['Knee guide','Knee vent'],
+  ['Calf side shell','Greave front'],
+  ['Calf side shell','Greave side plate'],
+  ['Rear half shield','Greave side plate'],
+  ['Rear half shield','Calf side shell'],
+  ['Rear half shield','Greave front'],
+  ['Ankle fork','Toe housing'],
+  ['Hip guide','Split toe'],
+  ['Pelvic rail bed','Split toe'],
+  ['Hip axle','Split toe'],
+  ['Knee vent','Greave wing'], ['Greave wing','Patella bridge'],
+  ['Hip guide','Femoral shell'], ['Knee slide','Femoral shell'],
+  ['Patella bridge','Femoral shell'], ['Knee slide','Knee vent'],
+  ['Pelvic rail bed','Femoral shell'], ['Hip roller shoe','Femoral shell'],
+  ['Ankle fork','Greave wing'], ['Hip guide','Knee vent'],
+  ['Knee guide','Ankle fork'], ['Ankle fork','Femoral shell'],
+  ['Knee guide','Greave housing'], ['back slide','back • guided hinge'],
+  ['Pivot back slide','back 3'], ['Yoke link','back 1'],
+  ['Yoke link','back 2'], ['Yoke link','back 3'],
+  ['Knee slot','Knee slide'], ['Knee slot','Upper knee axle'],
+  ['Knee slot','Femoral shell'], ['Shin clevis','Greave housing'],
+  ['Shin clevis','Knee slot'], ['Knee slide','Patella bridge'],
+  ['Yoke seat','back 1'], ['Pivot Yoke link','back 1'],
+  ['Back clevis','Armored return web'], ['Upper knee axle','Greave housing']
+]
