@@ -33,7 +33,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 25.92초 | F909 | 종아리 뒤판에 겉판 지지대가 좌우 두 곳씩 닿는지 확인한다. |
 | 29.44초 | F997 | 정면의 원판과 회전한 허벅지의 각도를 구별한다. |
 | 35.72초 | F1154 | 전진한 코어의 잠금쇠와 프레임 지지대를 확인한다. |
-| 40.76초 | F1280 | 보조관절이 수평이고 몸통 받침 위에 어깨 볼이 앉아 있다. [양쪽 정강이](http://127.0.0.1:8080/compare.html?view=lights) 위에는 각 다섯 칸이 파랗게 빛난다. |
+| 40.76초 | F1280 | [어깨 받침](http://127.0.0.1:8080/compare.html?view=seat)이 양쪽 모두 팔 쪽으로 26° 기울고 고정 턱이 밑면을 받친다. [양쪽 정강이](http://127.0.0.1:8080/compare.html?view=lights) 위에는 각 다섯 칸이 파랗게 빛난다. |
 | 49.16초 | F1490 | 견갑은 발사관을 접고 어깨 축을 따라 젖혀진다. |
 
 ## 자동 검사
@@ -68,6 +68,8 @@ npm run inspect -- 261 336 "flank • guided hinge"
 npm run inspect -- 808 809 "Ring saddle"
 npm run inspect -- 808 809 "Arc tube"
 npm run inspect -- 1168 1472 "Auxiliary rocker"
+npm run inspect -- 1177 1466 "Shoulder heel stop"
+npm run inspect -- 1177 1466 "Clavicle head" "Socket guide"
 npm run inspect -- 706 808 "Wrist iris"
 npm run inspect -- 840 920 "Sector"
 npm run inspect -- 261 351 "shoulder • guided hinge"
