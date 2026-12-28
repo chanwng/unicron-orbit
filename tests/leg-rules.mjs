@@ -10,6 +10,9 @@ export const parts = {
   'Hip axle':           ['Hip carriage','fixed'],
   'Outer bearing':      ['Hip axle','fixed'],
   'Pitch race':         ['Hip carriage','rotate X'],
+  'Hip cross bearing':  ['Hip pitch','fixed'],
+  'Femoral load fork':  ['Hip abduction','fixed'],
+  'Hip index ring':     ['Hip pitch','fixed'],
   'Hip abduction':      ['Hip pitch','rotate Z'],
   'Upper leg':          ['Hip abduction','rotate Y'],
   'Femoral swivel':     ['Upper leg','fixed'],
@@ -105,6 +108,8 @@ export const sweep = [
   'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Wrist drive','Fist','Calf spring bracket','Instep bracket',
+  'Hip cross bearing','Femoral load fork','Femoral swivel housing','Femoral swivel','Hip index ring','Hip pointer',
+  'Shoulder inclinometer','Elevation pointer',
   'Ring saddle','Arc socket','Yoke link','Outer yoke','Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
 ]
 

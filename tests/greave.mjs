@@ -506,6 +506,45 @@ function connections(frame){
     }
   }
 }
+function checkHipAndDial(leg,frame,tag){
+  const pitch=leg.pitch, fork=pitch.getObjectByName('Femoral load fork')
+  const dial=leg.crown.getObjectByName('Shoulder inclinometer')
+  const pointer=dial.getObjectByName('Elevation pointer')
+  const axis=new three.Vector3(0,-1,0)
+  const angle=axis.clone().transformDirection(leg.arm.matrixWorld)
+    .angleTo(axis.clone().transformDirection(leg.socket.matrixWorld))
+  assert(Math.abs(pointer.rotation.z-angle)<1e-6 && pointer.rotation.x===0 && pointer.rotation.y===0,'Incorrect elevation'+tag)
+  assert.equal(dial.getObjectsByProperty('name','Elevation tick').length,13)
+  assert.equal(pointer.getObjectByName('Shoulder seat lamp').material.emissiveIntensity>0,
+    frame>=1193 && frame<=1450,'Seat indicator'+tag)
+  // Trace the load path on actual mesh faces in fork coordinates.
+  const station=pitch.getObjectByName('Femoral swivel housing')
+  const rotor=leg.leg.getObjectByName('Femoral swivel')
+  const block=pitch.getObjectByName('Hip cross bearing')
+  const axle=leg.lift.getObjectByName('Hip axle')
+  const down=axis.clone().transformDirection(fork.matrixWorld)
+  const hit=(point,dir,mesh,max)=>new three.Raycaster(point,dir,0,max)
+    .intersectObject(mesh,true).find(h=>h.object.isMesh)?.distance
+  const faceGap=(point,dir,a,b,max,limit)=>{
+    const d=hit(point,dir,b,max)-hit(point,dir,a,max)
+    assert(d>=0 && d<limit,a.name+' to '+b.name+' clearance '+d+tag)
+  }
+  const across=axis.clone().transformDirection(pitch.matrixWorld)
+  faceGap(origin(pitch),across,axle,block,.18,.0006)
+  for(const sign of [-1,1]){
+    const p=at(fork,0,0,.245*sign)
+    faceGap(p,down,block,fork,.14,.0006)
+    for(const x of [-.095,.095])
+      faceGap(at(fork,x,-.37,.245*sign),down,fork,station,.02,.0003)
+  }
+  for(let j=0;j<8;j++){
+    const a=(j+.5)*Math.PI/4
+    const p=at(fork,.275*Math.sin(a),-.42,.275*Math.cos(a))
+    faceGap(p,down,station,rotor,.012,.0005)
+    const q=at(fork,.275*Math.sin(a),-.485,.275*Math.cos(a))
+    faceGap(q,down,rotor,leg.leg.getObjectByName('Femoral core'),.012,.0003)
+  }
+}
 function checkJoints(frame){
   connections(frame)
   for(const joint of joints){
@@ -597,6 +636,7 @@ function inspect(leg,frame) {
   const ankle=leg.foot.getObjectByName('Ankle pin')
   assert(ankle.getWorldPosition(new three.Vector3()).distanceTo(
     leg.shin.localToWorld(new three.Vector3(0,-3.26,.81)))<1e-6,'Ankle separated'+tag)
+  checkHipAndDial(leg,frame,tag)
   const twist=leg.leg.rotation.y*180/Math.PI
   assert(Math.abs(twist)<=8.0001 && (frame<997||frame>1475||Math.abs(twist-8)<1e-6),'Hip twist'+tag)
   for(const pad of leg.shin.getObjectsByProperty('name','Ankle brake')){

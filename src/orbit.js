@@ -1200,8 +1200,8 @@ for(let sign of [-1,1]){
 
  let thigh=group(half,'Upper leg',.962,-1.073,-.015);thigh.scale.set(1.052,1.052,1.052);thigh.rotation.z=.223;thigh.rotation.x=-.23
 
- rod(thigh,N,[0,-.278,0],[0,-.47,0],.269)
- rod(thigh,N,[0,-.47,0],[0,-2.481,0],.356)
+
+ rod(thigh,N,[0,-.47,0],[0,-2.481,0],.356).name='Femoral core'
 
  let guard17=group(thigh,'Femoral shell')
 
@@ -5137,8 +5137,57 @@ for(let r of rigs){
    plate(bed,O,0,-.037,sign*.219,.62,.045,.014,.01)
    for(const i of [-1,1])disc(bed,G,i*.247,-.037,sign*.23,.019,.008,8)
  }
- disc(cap,D,0,0,.884,.158,.075,20)
- disc(cap,G,0,0,.935,.092,.027,12)
+ // Replace the blank forward trunnion with a one-to-one elevation dial.
+ // The rear flange follows the actual flat facets of the shoulder loft.
+ const dial=group(cap,'Shoulder inclinometer')
+ const dialRadius=.21016
+ const depths=[[-.364,.816],[.065,.832],[.129,.836],[.151,.836],[.191,.831],[.219,.794]]
+ const rows=depths.map(([y])=>y).filter(y=>Math.abs(y)<dialRadius)
+ for(let i=0;i<=24;i++)rows.push(-dialRadius*Math.cos((.02+.96*i/24)*pi))
+ rows.sort((a,b)=>a-b)
+ const verts=[],indices=[]
+ for(const y of rows){
+   const upper=depths.findIndex(([v])=>v>=y)
+   const [y0,d0]=depths[upper-1],[y1,d1]=depths[upper]
+   const z=(d0+(d1-d0)*(y-y0)/(y1-y0))*Math.cos(pi/20)**.57+.00005
+   const x=Math.sqrt(dialRadius**2-y*y),h=verts.length
+   verts.push([-x,y,z],[x,y,z],[x,y,.8465],[-x,y,.8465])
+   if(h)for(let j=0;j<4;j++){
+     const a=h+j,b=h+(j+1)%4
+     indices.push(a-4,a,b-4,b-4,a,b)
+   }
+ }
+ const end=verts.length-4
+ indices.push(0,1,2,0,2,3,end,end+2,end+1,end,end+3,end+2)
+ obj(dial,geo(verts,indices),A,0,0,0,24)
+ disc(dial,D,0,0,.8626,.177,.032,36)
+ disc(dial,K,0,0,.8857,.157,.014,48)
+ bearingRing(dial,B,.8787,.158,.174,.03,48)
+ bearingRing(dial,N,.9088,.149,.174,.013,48)
+ bearingRing(dial,0xca712d,.9219,.149,.154,.003,48)
+ for(let j=0;j<6;j++){
+   const a=(j+.5)*pi/3
+   disc(dial,B,.19*Math.sin(a),.19*Math.cos(a),.85,.012,.0068,8)
+ }
+ for(let j=0;j<=12;j++){
+   const mark=group(dial,'Elevation tick')
+   mark.rotation.z=j*pi/12
+   const major=j%3===0
+   box(mark,major?G:B,0,major?-.125:-.133,.896,major?.014:.008,major?.035:.018,.0064,0)
+ }
+ // A single shaft drives the pointer. The central pilot lamp indicates
+ // a seated auxiliary cup independently of the elevation reading.
+ const needle=group(dial,'Elevation pointer')
+ disc(needle,D,0,0,.901,.056,.0164,32)
+ disc(needle,G,0,0,.9143,.077,.01,32)
+ const tip=new T.Shape([[-.017,-.014],[-.012,-.112],[0,-.14],[.012,-.112],[.017,-.014]].map(v=>new T.Vector2(...v)))
+ obj(needle,new T.ExtrudeGeometry(tip,{depth:.005,bevelEnabled:false}),W,0,0,.9194,0)
+ disc(needle,N,0,0,.93025,.049,.0115,24)
+ disc(needle,B,0,0,.9386,.037,.005,12)
+ const pilot=disc(needle,K,0,0,.944,.026,.0056,16)
+ pilot.name='Shoulder seat lamp'
+ pilot.material=pilot.material.clone()
+ pilot.material.emissive.setHex(0x44cdff)
 
  let pieces=r.arm.children.slice(0,7)
 
@@ -5195,7 +5244,7 @@ for(let r of rigs){
  disc(rim48,G,.012,0,.102,.037,.012,8)
  plate(runner48,D,.251,0,.008,.189,.229,.116,.023)
  const shaft=group(lift,'Hip axle')
- rod(shaft,N,[-.364,0,0],[.58,0,0],.175,.175,28)
+ rod(shaft,N,[-.364,0,0],[.58,0,0],.175,.175,96)
  rod(shaft,N,[.58,0,0],[.647,0,0],.309,.309,28)
 
  let cheek=group(lift,'Outer bearing',.647,0,0)
@@ -5228,20 +5277,59 @@ for(let r of rigs){
 
  disc(pitch,K,0,0,.473,.28,.016,24)
 
- // The front dial carries abduction. A hollow bearing under it lets the
- // entire thigh turn around its own longitudinal axis without yawing the dial.
+ // Pitch is carried by a transverse bearing block. Two short journals
+ // on its front and rear faces give the fork an independent Z axis.
+ const block22=group(pitch,'Hip cross bearing')
+ const cross=new T.Shape(),bore22=new T.Path()
+ for(const [i,[u,v]] of [[-.218,-.165],[-.165,-.211],[.165,-.211],[.218,-.165],
+       [.218,.165],[.165,.211],[-.165,.211],[-.218,.165]].entries()){
+   if(i)cross.lineTo(u,v);else cross.moveTo(u,v)
+ }
+ cross.closePath()
+ bore22.absarc(0,0,.1754,0,2*pi,true);cross.holes.push(bore22)
+ obj(block22,new T.ExtrudeGeometry(cross,{depth:.424,curveSegments:48,bevelEnabled:false}),D,-.212,0,0,25).rotation.y=pi/2
  const abduct=group(pitch,'Hip abduction')
+ const yoke22=group(abduct,'Femoral load fork')
+ for(const k of [-1,1]){
+   const journal=group(block22,'Hip cross pin')
+   const ear=group(yoke22,'Femoral cheek')
+   journal.rotation.y=ear.rotation.y=k>0?0:pi
+   disc(journal,B,0,0,.2495,.119,.0628,96)
+   const cheek=new T.Shape(),bore=new T.Path()
+   cheek.moveTo(-.171,-.3839);cheek.lineTo(-.198,-.261)
+   cheek.lineTo(-.182,0);cheek.absarc(0,0,.182,pi,0,true)
+   cheek.lineTo(.198,-.261);cheek.lineTo(.171,-.3839);cheek.closePath()
+   bore.absarc(0,0,.1194,0,2*pi,true);cheek.holes.push(bore)
+   obj(ear,new T.ExtrudeGeometry(cheek,{depth:.0626,curveSegments:24,bevelEnabled:false}),N,0,0,.2182,28)
+   if(k<0){
+     disc(journal,N,0,0,.292,.15,.022,24)
+     disc(journal,O,0,0,.308,.106,.01,16)
+     disc(journal,D,0,0,.32,.07,.014,6)
+   }
+   for(const s of [-1,1]){
+     const rib=group(ear,'Fork rib')
+     rib.scale.x=s
+     const path=new T.Shape([[.09,-.38],[.104,-.364],[.183,-.333],[.201,-.346],[.171,-.383]].map(a=>new T.Vector2(...a)))
+     obj(rib,new T.ExtrudeGeometry(path,{depth:.106,bevelEnabled:false}),D,0,0,.2809,24)
+     disc(rib,G,.149,-.363,.391,.014,.008,8)
+   }
+ }
  const spindle=group(abduct,'Femoral swivel housing')
  spindle.rotation.x=pi/2
- bearingRing(spindle,D,.384,.289,.337,.023,32)
- bearingRing(spindle,B,.407,.289,.371,.021,32)
+ // The lower race belongs to the twisting thigh and inherits its scale.
+ // The centre pin is retained by a head between the cheeks.
+ bearingRing(spindle,D,.384,.145,.337,.023,48)
+ bearingRing(spindle,B,.407,.145,.38,.021,48)
  const rotor=group(r.leg,'Femoral swivel')
  rotor.rotation.x=pi/2
- bearingRing(rotor,O,.4072,.272,.353,.031,32)
- bearingRing(rotor,N,.4383,.272,.331,.031,32)
- for(let j=0;j<12;j++){
-   const a=j*pi/6
-   box(rotor,j===0?G:B,.334*Math.sin(a),.334*Math.cos(a),.453,.045,.006,.022).rotation.z=-a
+ disc(rotor,D,0,0,.3469,.167,.036,32)
+ disc(rotor,N,0,0,.4174,.137,.1048,48)
+ bearingRing(rotor,O,.4072,.1371,.353,.031,48)
+ bearingRing(rotor,N,.4383,.1371,.357,.0316,48)
+ for(let j=0;j<16;j++){
+   const key=group(rotor,'Swivel key')
+   key.rotation.z=j*pi/8
+   box(key,j%4?B:G,0,.36,.453,.046,.0058,.02,0)
  }
  const dialFrame=group(abduct,'Hip face')
  dialFrame.scale.copy(r.leg.scale)
@@ -5255,15 +5343,28 @@ for(let r of rigs){
 
  disc(dial49,D,0,0,.57,.069,.017,6)
 
- const tab50=group(dialFrame,'Hip pointer');plate(tab50,D,0,-.318,.48,.192,.278,.039,.036)
+ const tab50=group(dialFrame,'Hip pointer');plate(tab50,D,0,-.349,.48,.192,.216,.039,.036)
 
- box(tab50,G,0,-.31,.505,.084,.148,.011)
+ plate(tab50,N,0,-.348,.5025,.151,.176,.0058,.024)
+ box(tab50,G,0,-.323,.509,.078,.092,.007,0)
+ for(const x of [-.046,.046])disc(tab50,B,x,-.406,.508,.014,.005,8)
+ // Abduction marks are fixed to the pitch casing. The tab above the
+ // swivel follows the fork, independent of the axial rotation keys.
+ const marks=group(pitch,'Hip index ring')
+ bearingRing(marks,N,.4651,.281,.296,.005,48)
+ for(let j=0;j<6;j++){
+   const a=j*pi/3
+   const mark=group(marks,'Hip index')
+   mark.rotation.z=a
+   for(const k of [-1,1])box(mark,B,k*.048,.296,.474,.016,.029,.007,0)
+ }
+
 
  for(let j=0;j<6;j++){
 
  let a=j*pi/3
 
- disc(pitch,G,.302*Math.sin(a),.302*Math.cos(a),.471,.017,.012,8)
+ disc(pitch,G,.308*Math.sin(a),.308*Math.cos(a),.471,.011,.0118,8)
 
  }
 
@@ -5287,6 +5388,7 @@ for(let r of rigs){
 
  for(let k of [-1,1]){
 
+ if(k>0)continue
  let boss=group(cap,'Shoulder trunnion',0,0,k*.808)
  boss.scale.set(.74,.74,1)
 
@@ -5294,7 +5396,6 @@ for(let r of rigs){
 
  disc(boss,A,0,0,.012,.284,.077,24)
 
- if(k>0)continue
  disc(boss,N,0,0,.074,.244,.047,24)
 
  disc(boss,B,0,0,.11,.184,.025,24)
@@ -5408,6 +5509,11 @@ for(let r of rigs){
  swing.quaternion.copy(q).multiply(tw.clone().invert())
 
  r.arm.quaternion.copy(tw)
+
+ // The humerus points down local Y. Ignore twist and measure the
+ // three-dimensional angle to torso down, even in a forward reach.
+ needle.rotation.z=Math.acos(T.MathUtils.clamp(1-2*(q.x*q.x+q.z*q.z),-1,1))
+ pilot.material.emissiveIntensity=current>=1193 && current<=1450?1.65:0
 
  for(let c of cap.children)if(c.name==='Shoulder trunnion'&&c.position.z<0)c.children[3].rotation.z=(c.position.z>0?-1:1)*Math.atan2(-2*(q.x*q.y-q.z*q.w),1-2*(q.x*q.x+q.z*q.z))
 
