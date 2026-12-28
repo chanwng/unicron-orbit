@@ -106,6 +106,8 @@ const gauntlets=named('wrist 1'), mounts=named('Gauntlet seat')
 assert.deepEqual([gauntlets.length,mounts.length],[2,2])
 const gauntletFrames=[]
 const foldedEdges=['chest 1','shin 1'].flatMap(named)
+const yokes=named('Outer yoke')
+assert.equal(yokes.length,2)
 const drives=named('Wrist drive')
 assert.equal(drives.length,2)
 assert.equal(named('Patella backlight').length,2)
@@ -292,6 +294,24 @@ function checkSupports(frame,tag){
 function connections(frame){
   const tag=' at F'+frame
   checkSupports(frame,tag)
+  for(const yoke of yokes){
+    const links=yoke.parent.getObjectsByProperty('name','Yoke link')
+    const seats=yoke.parent.getObjectsByProperty('name','Yoke seat')
+    const ends=yoke.getObjectsByProperty('name','Yoke pedestal')
+    assert.deepEqual([links.length,seats.length,ends.length],[2,2,2])
+    for(const [j,link] of links.entries()){
+      assert.equal(link.children.length,14)
+      const tip=link.children.at(-1)
+      assert(at(link,0,0,-.0821).distanceTo(origin(seats[j]))<1e-6,'Back plate pivot'+tag)
+      assert(at(tip,0,0,.211+.0821).distanceTo(origin(ends[j]))<1e-6,'Wing bracket pivot'+tag)
+      let prev=0
+      for(const tube of link.children){
+        const step=tube.position.z-prev
+        assert(step>=0 && step<.2 && tube.scale.z===1,'Unseated yoke sleeve'+tag)
+        prev=tube.position.z
+      }
+    }
+  }
   for(const feed of drives){
     const motor=feed.getObjectByName('Flexor carriage')
     const hand=feed.parent.getObjectByName('Fist')

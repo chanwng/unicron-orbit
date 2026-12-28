@@ -4067,16 +4067,41 @@ sectors.push({m,angle,R,trim,cover,rim40})
    const depth=d<0?.306:.244
    disc(seat,D,0,0,-.194,.115,.067,16)
    rod(seat,N,[0,0,-.2275],[0,0,-depth],.078,.002,16)
-   return {seat,d,drive:telescope(carriage,'Yoke link',20,.18,.088,D,G)}
+   // Stand both ball centres clear of the plates, including the folded pose.
+   const anchor=group(r.dock29,'Yoke pedestal',.21,d,-.329)
+   disc(anchor,N,0,0,.121,.103,.038,24)
+   disc(anchor,O,0,0,.092,.082,.020,24)
+   for(const parent of [seat,anchor]){
+     const pivot=group(parent,'Pivot Yoke link')
+     obj(pivot,new T.SphereGeometry(.082,24,16),B,0,0,0,0)
+   }
+   disc(seat,N,0,0,-.12125,.081,.0785,24)
+   const link=group(carriage,'Yoke link')
+   const tubes=[]
+   // Nested constant-length tubes, with a radial running clearance.
+   for(let i=0;i<14;i++){
+     const radius=.085-.0038*i
+     const tube=group(link,'Yoke sleeve')
+     bearingRing(tube,i===0?D:i===13?B:0xe58931,0,radius-.0029,radius,.211,24)
+     if(i===0||i===13)disc(tube,D,0,0,i===0?.004:.207,radius-.003,.008,24)
+     tubes.push(tube)
+   }
+   return ()=>{
+     const end=anchor.position.clone().add(r.dock29.position)
+     const axis=end.sub(seat.position),stroke=axis.length()-.1642-.211
+     link.quaternion.setFromUnitVectors(zAxis,axis.normalize())
+     link.position.copy(seat.position).addScaledVector(axis,.0821)
+     for(let j=0;j<tubes.length;j++)tubes[j].position.z=stroke*j/13
+   }
  })
 
  gate.push(()=>{
 
  let a=clampAt(461,521),b=clampAt(522,567)
 
- r.dock29.position.set(-1.59*b-.59*clampAt(732,813)-.51*(clampAt(650,716)-clampAt(800,843))+.36*clampAt(765,829),-.28*h+.57*a+.52*b,.672+.484*a-.49*b+.93*(clampAt(619,664)-clampAt(785,837))+.354*clampAt(768,820))
+ r.dock29.position.set(-.72-.87*b-.59*clampAt(732,813)-.51*(clampAt(650,716)-clampAt(800,843))+.36*clampAt(765,829),-.28*h+.57*a+.52*b,.672+.484*a-.49*b+.93*(clampAt(619,664)-clampAt(785,837))-.019*clampAt(768,820))
 
- for(const {seat,d,drive} of braces29)drive(seat.position,new V(0,d,-.189).add(r.dock29.position))
+ for(const drive of braces29)drive()
 
  })
 
@@ -4320,13 +4345,6 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  if(kind==='hip')pivot.x+=.36*(clampAt(478,495)-clampAt(512,533))
 
- if(flip){
-  // Separate the halves tangentially before rolling the panels over.
-  const lead=clampAt(289,308,shellFrame52)-clampAt(332,359,shellFrame52)
-  pivot.x+=.038*lead
-  if(kind==='shin')pivot.x+=.155*(clampAt(326,350,shellFrame52)-clampAt(506,570))
-  pivot.y+=(kind==='shin'?-.032:.032)*lead
- }
  if(kind==='sole')pivot.y-=.995*(1-clampAt(473,573))*(1-intro39)
  if(kind==='sole')pivot.y-=1.13*(clampAt(349,374)-clampAt(411,437))
 
@@ -4453,9 +4471,10 @@ if(['flank','hip','collar','sole'].includes(kind)){
  if(flip){
   // Separate the halves tangentially before rolling the panels over.
   const lead=clampAt(289,308,shellFrame52)-clampAt(332,359,shellFrame52)
-  pivot.x+=.038*lead
-  if(kind==='shin')pivot.x+=.155*(clampAt(326,350,shellFrame52)-clampAt(506,570))
-  pivot.y+=(kind==='shin'?-.032:.032)*lead
+  const travel=2-intro39
+  pivot.x+=.038*lead*travel
+  if(kind==='shin')pivot.x+=.155*travel*(clampAt(326,350,shellFrame52)-clampAt(506,570))
+  pivot.y+=(kind==='shin'?-.032:.032)*lead*travel
  }
  if(kind==='sole')pivot.y-=.995*(1-clampAt(473,573))*(1-intro39)
  if(kind==='sole')pivot.y-=.42*(clampAt(314,340,shellFrame52)-clampAt(359,397))

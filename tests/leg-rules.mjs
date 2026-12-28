@@ -102,7 +102,7 @@ export const sweep = [
   'Armor foot flank','Docking frame flank','Spindle guide','Door spindle','Clavicle stay','Clavicle carriage','wrist • guided hinge',
   'Chest slide','Sliding crest','Waist carriage','Apron guide',
   'Sector','shoulder • guided hinge','Pauldron saddle','Wrist bezel','Wrist drive','Fist','Calf spring bracket','Instep bracket',
-  'Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
+  'Yoke link','Outer yoke','Captured saddle','Hip edge frame','Waist bolster','Dorsal socket'
 ]
 
 // Adjacent folded faces have to clear each other before separating.
