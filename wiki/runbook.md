@@ -43,6 +43,11 @@ npm run inspect -- 500 565 "back slide" "back • guided hinge"
 npm run inspect -- 800 930 "Calf standoff"
 npm run inspect -- 261 370 "Wrist tooth saddle"
 npm run inspect -- 475 510 "Side rib" "Hip pitch"
+npm run inspect -- 455 495 "Hip edge frame"
+npm run inspect -- 840 920 "Sector"
+npm run inspect -- 1100 1222 "Waist carriage"
+npm run inspect -- 1100 1222 "Chest slide"
+npm run inspect -- 1100 1222 "Sliding crest"
 git diff --check
 ```
 

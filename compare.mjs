@@ -27,6 +27,15 @@ for(const tag of tags){
   closeCamera.layers.set(12)
   const reviewCamera=C.clone()
   const stations={
+    damper:[0,-1.73,.24,3.92,1.57,0],
+    link:[3.14,2.04,3.38,6.23,-.95,0],
+    socket:[2.05,1.8,-2.018,1.82,1.8,-.05],
+    rim:[1.81,-1.24,.04,2.86,1.11,-.17],
+    iris:[1.67,2.1,1.97,3.5,.23,0],
+    abdomen:[0,.54,1.85,3.6,0,0],
+    waist:[0,1.16,.02,2.68,1.49,.05],
+    apron:[0,-.82,1.49,2.68,.16,-.06],
+    latch:[0,2.33,1.65,4.46,.14,-.03],
     intro:[0,.65,4.47,3.72,0,-.32],
     belt:[1.12,.22,.76,4.3,.70,-.12],
     hip:[1.34,-1.11,.18,4.6,.44,-.15],
@@ -37,8 +46,10 @@ for(const tag of tags){
     delta=x; tilt=y; magnify=z; show(n)
     if(stations[station]){
       const [u,v,w,range,az,alt]=stations[station]
-      const focus=trunk.localToWorld(new V(u,v,w))
-      const rotation=trunk.getWorldQuaternion(new Q())
+      const anchor=station==='damper'?detailShin:trunk
+      reviewCamera.layers.set(anchor===detailShin?12:0)
+      const focus=anchor.localToWorld(new V(u,v,w))
+      const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect
       reviewCamera.fov=36
       reviewCamera.updateProjectionMatrix()
