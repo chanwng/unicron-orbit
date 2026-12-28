@@ -34,7 +34,17 @@ for(const tag of tags){
   if(hasSeat)for(const name of seatParts){
     S.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(14)))
   }
-  S.traverse(o=>{if(o.isLight){o.layers.enable(12);o.layers.enable(13);o.layers.enable(14)}})
+  // Leave out the pointer and outer cover to expose the two journals.
+  const hipParts=['Hip axle','Hip cross bearing','Femoral load fork','Femoral swivel housing','Femoral swivel','Femoral core']
+  const hasHip=S.getObjectByName('Femoral swivel')
+  if(hasHip)for(const name of hipParts){
+    S.getObjectsByProperty('name',name).forEach(group=>group.traverse(o=>o.layers.enable(15)))
+  }
+  if(hasHip && !S.getObjectByName('Femoral core')){
+    for(const rig of rigs)for(const m of rig.leg.children)
+      if(m.isMesh && m.geometry.type==='CylinderGeometry')m.layers.enable(15)
+  }
+  S.traverse(o=>{if(o.isLight)for(const layer of [12,13,14,15])o.layers.enable(layer)})
   closeCamera.layers.set(12)
   const reviewCamera=C.clone()
   const stations={
@@ -48,6 +58,9 @@ for(const tag of tags){
     unfold:[0,.65,4.2,9.8,0,-.12],
     lid:[0,-1.53,-1,4.7,3.09,.42],
     yoke:[2.17,1.67,-3.98,4.07,3.21,-.02],
+    elevation:[3.04,2.72,.86,2.04,-.13,-.07],
+    bearing:[1.04,-1.19,.21,2.18,.54,-.14],
+    fork:[1.04,-1.19,.02,1.95,.52,-.23],
     seat:[2.005,2.595,.659,1.45,.07,-.065],
     bridge:[2.01,2.58,.66,1.44,.76,-.096],
     drive:[0,-1.94,.04,4.22,.45,-.86],
@@ -78,7 +91,7 @@ for(const tag of tags){
       const [u,v,w,range,az,alt]=stations[station]
       const anchor=['damper','backplate','keeper','glow'].includes(station)?detailShin:
         ['wrist','drive'].includes(station)?rigs[0].elbow:station==='lid'?rigs[1].elbow:trunk
-      reviewCamera.layers.set(station==='seat' && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
+      reviewCamera.layers.set(station==='fork' && hasHip?15:station==='seat' && hasSeat?14:station==='drive'?13:anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())
       reviewCamera.aspect=C.aspect
