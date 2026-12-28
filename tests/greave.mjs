@@ -19,8 +19,8 @@ const innerWidth = 1200, innerHeight = 900, location = {search:''}
 const source = readFileSync(new URL('../src/orbit.js',import.meta.url),'utf8')
 const stop = source.indexOf('if(redrawing<0)transform(current)')
 assert(stop > 0, 'Update the headless entry point when the render loop changes')
-const {pose,model,legs,waist} = eval(source.slice(0,stop) +
-  'transform(current)}; ({pose:show,model:root,legs:rigs,waist:waist16})')
+const {pose,model,legs,waist,cinemaFrame,cameraTakes} = eval(source.slice(0,stop) +
+  'transform(current)}; ({pose:show,model:root,legs:rigs,waist:waist16,cinemaFrame,cameraTakes})')
 
 function triangles(mesh,matrix=mesh.matrixWorld) {
   const {attributes:{position},index} = mesh.geometry
@@ -67,6 +67,24 @@ const quick = process.argv[2] === '--quick'
 const first = quick ? 261 : Number(process.argv[2] ?? 261)
 const last = quick ? 1700 : Number(process.argv[3] ?? 438)
 const target = process.argv[4], against = process.argv[5]
+// A scrub in either direction must land on the same camera. Allow cuts
+// between takes only. Run this cheap check even in the sparse build test.
+if(first===261){
+  const cuts=new Set(cameraTakes.map(take=>take[0][0]))
+  const path=[]
+  for(let n=261;n<=1700;n++){
+    const p=cinemaFrame(n)
+    assert(p.length===7 && p.every(Number.isFinite) && p[3]>0,'Invalid camera F'+n)
+    if(!cuts.has(n)){
+      const prev=path.at(-1)
+      const limits=[.1,.1,.12,.30,.02,.02,.01]
+      assert(p.every((v,k)=>Math.abs(v-prev[k])<limits[k]),'Camera jump F'+n)
+    }
+    path.push(p)
+  }
+  for(let n=1700;n>=261;n--)assert.deepEqual(cinemaFrame(n),path[n-261])
+}
+
 function named(name) {
   const found = []
   model.traverse(node=>{if(node.name === name)found.push(node)})
@@ -506,6 +524,25 @@ function connections(frame){
     }
   }
 }
+// The curved panels close at different angles. Each equatorial centre
+// can reverse once on its way back to the leg, never during breakout.
+const flankTravel=new Map()
+function checkFlankTravel(frame){
+  if(frame<310 || frame>417)return
+  for(const panel of sidePanels.flat()){
+    const v=new three.Vector3().fromBufferAttribute(panel.geometry.attributes.position,157)
+    const x=Math.abs(panel.localToWorld(v).x)
+    const last=flankTravel.get(panel)
+    const dx=last?x-last.x:0
+    if(last){
+      const tag=panel.name+' at F'+frame
+      assert(Math.abs(dx)<.095*(frame-last.frame),'Flank speed '+tag)
+      assert(dx>=-1e-6 || frame>359,'Early return '+tag)
+      assert(dx<=1e-6 || !last.returning,'Repeated reversal '+tag)
+    }
+    flankTravel.set(panel,{x,frame,returning:last?.returning || dx< -1e-6})
+  }
+}
 function checkHipAndDial(leg,frame,tag){
   const pitch=leg.pitch, fork=pitch.getObjectByName('Femoral load fork')
   const dial=leg.crown.getObjectByName('Shoulder inclinometer')
@@ -766,13 +803,15 @@ for(const n of frames){
   boundsCache=new Map()
   groupCache=new Map()
   checkJoints(n)
+  checkFlankTravel(n)
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){
     if(n===261 || n===808 || n===809 || n===883 || n===1012 || n===1490)
       for(const arm of wingArms)scan(arm,arm,n,'Wing joint')
     if([261,808,809].includes(n))for(const tube of arcTubes)scan(tube,tube,n,'Arc sleeve')
-    if(n<=336)for(const unit of opening)scan(unit,unit,n,unit.parent.name)
+    if(n<=417)for(const unit of opening)
+      if(n<=336 || unit.name==='flank • guided hinge')scan(unit,unit,n,unit.parent.name)
     for(const unit of tracked)scan(unit,unit,n,unit.parent.name)
     for(const pad of feet)scan(pad,pad,n,'Calf support')
     for(const saddle of saddles)scan(saddle,saddle,n,'Wrist teeth')

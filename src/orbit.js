@@ -4486,21 +4486,15 @@ if(['flank','hip','collar','sole'].includes(kind)){
 
  if(kind=='flank'){
 
- let swing=clampAt(337,365)-clampAt(462,497);pivot.x+=.716*(clampAt(336,342)-clampAt(350,367))
-
- let curve=new Q().setFromAxisAngle(up,-.023*(clampAt(354,377)-clampAt(462,497)))
-
- pivot.x+=.172*(clampAt(381,395)-clampAt(400,417));pivot.x+=(1.05+1.19*(clampAt(337,354)-clampAt(367,378))-.53*clampAt(367,389))*swing
-
- pivot.z+=.19*swing; pivot.x+=.76*(clampAt(365,392)-clampAt(477,491))
-
+ const swing=clampAt(337,365)-clampAt(462,497)
+ const curve=new Q().setFromAxisAngle(up,-.023*(clampAt(354,377)-clampAt(462,497)))
+ // Rotate around the guide itself, preserving the downstream docking path.
+ const guide=.52*swing+.76*(clampAt(365,392)-clampAt(477,491))
+ pivot.x+=guide
+ pivot.z+=.19*swing
  pivot.applyQuaternion(curve)
-
- let free31=clampAt(343,374)-clampAt(540,587)
-
- pivot.x+=.78*free31
-
- pivot.y-=1.05*free31
+ pivot.x-=guide
+ pivot.y-=1.05*(clampAt(343,374)-clampAt(540,587))
 
  
 
@@ -4602,7 +4596,15 @@ if(['flank','hip','collar','sole'].includes(kind)){
  if(kind==='sole')pivot.y-=.42*(clampAt(314,340,shellFrame52)-clampAt(359,397))
  if(kind==='calf')pivot.z-=.95*(clampAt(298,325,shellFrame52)-clampAt(352,392))
  if(kind==='calf')pivot.y-=1.45*(clampAt(488,521)-clampAt(641,709))
- if(kind==='flank')pivot.x+=.08*clampAt(287,297,shellFrame52)*(1-clampAt(303,316,shellFrame52))+.64*clampAt(.08,.63,1-intro39)*(1-clampAt(326,343))+.83*(clampAt(313,331,shellFrame52)-clampAt(344,374))+.975*(clampAt(457,489)-clampAt(600,644))
+ if(kind==='flank'){
+  // One lateral stroke for all five panels. Keep the release and
+  // the subsequent docking offsets on opposite sides of the turnaround.
+  const f=shellFrame52
+  const release=.08*clampAt(287,297,f)*(1-clampAt(303,316,f))+.64*clampAt(.08,.63,1-intro39)
+  const stroke=release+2.60*clampAt(310,360,f)-1.18*clampAt(360,417,f)
+  pivot.x+=stroke-.52*clampAt(462,497)-.76*clampAt(477,491)-.78*clampAt(540,587)
+  pivot.x+=.975*(clampAt(457,489)-clampAt(600,644))
+ }
  if(kind==='shin')pivot.y-=.52*(clampAt(466,498)-clampAt(549,569))
  if(kind==='hip')pivot.x+=.103*(clampAt(289,301,shellFrame52)-clampAt(333,351))
  if(kind==='hip')pivot.x+=.695*(clampAt(316,331)-clampAt(342,365))+.74*(clampAt(380,408)-clampAt(447,466))
@@ -7784,6 +7786,55 @@ function pressure30(n){
 
 
 
+// Frame, focus xyz, distance, continuous yaw, elevation and bank (radians).
+// A new take cuts on the action. Within a take use the same time derivative
+// on both sides of every key, even when the intervals differ.
+const cameraTakes=[
+ [ // Establish the planet, crane over the opening shell into the forearms.
+  [261,0,.62,0,26.3,-.55,.23,-.025],
+  [325,0,.56,.2,22.8,-.14,.04,0],
+  [380,.25,.48,.85,22.5,.31,-.12,.026],
+  [445,1.36,.73,4.9,16.3,.76,.08,.045],
+  [509,1.63,.91,5.55,14.2,1.07,.34,.02]
+ ],
+ [ // Track down the leg and pull back as the arms span out.
+  [510,.95,-1.93,1,13.6,.64,-.27,-.03],
+  [589,1.16,-2.72,.95,17,.32,-.12,0],
+  [670,0,-1.72,0,26.6,-.16,.04,.023],
+  [748,0,-1.52,0,28.9,-.61,.31,.04]
+ ],
+ [ // Pass across the back of the wing hub.
+  [749,.75,1.62,-2.6,19.2,2.45,.39,-.02],
+  [813,0,1.31,-2.73,16.7,3.16,.14,0],
+  [894,-.86,.45,-2.3,21.5,3.94,-.18,.04]
+ ],
+ [ // Follow the knees up to the chest lock, then reveal the head.
+  [895,-.48,-4.6,.38,14.6,-.77,.06,.02],
+  [985,-.32,-1.8,.55,15.5,-.4,-.12,0],
+  [1080,0,.88,.64,13.2,-.05,-.015,0],
+  [1160,.47,1.82,.52,12.4,.35,.08,-.018],
+  [1255,.48,3.14,.6,12.9,.54,-.09,-.02],
+  [1350,0,1.66,0,19.6,.16,-.31,0],
+  [1465,0,-1.53,0,28.8,-.51,-.21,.018],
+  [1518,0,-.45,.24,29.6,-.97,.05,.09],
+  [1585,0,0,1.82,24.7,-1.72,.38,.14],
+  [1650,0,0,.61,29.8,-2.53,.32,.08],
+  [1700,0,0,0,40.6,-2.94,.16,0]
+ ]
+]
+function cinemaFrame(n){
+ const take=cameraTakes.findLast(keys=>n>=keys[0][0])
+ const i=Math.min(take.length-2,take.findLastIndex(key=>key[0]<=n))
+ const a=take[i],b=take[i+1],prev=take[i-1]||a,next=take[i+2]||b
+ const span=b[0]-a[0],t=(n-a[0])/span
+ return a.slice(1).map((v,j)=>{
+  const k=j+1
+  const left=(b[k]-prev[k])*span/(b[0]-prev[0])
+  const right=(next[k]-v)*span/(next[0]-a[0])
+  return v+(b[k]-v)*t*t*(3-2*t)+t*(1-t)*((1-t)*left-t*right)
+ })
+}
+let cinema=new URLSearchParams(location.search).get('camera')==='cinema'
 let intro39=0,shellFrame52;var view42=-1;function show(n){intro39=1-clampAt(289,336,n);
 
  pressure30(n)
@@ -7805,7 +7856,8 @@ let intro39=0,shellFrame52;var view42=-1;function show(n){intro39=1-clampAt(289,
 
  function frame(x,y,z,d,a,b,r=0){target.set(x,y,z);dist=d;az=a;alt=b;roll=r}
 
- if(locked){let t=(display-316)/3,j=Math.max(0,Math.min(Math.floor(t),lens17.length-2)),v=k=>lens17[j][k]+(t-j)*(lens17[j+1][k]-lens17[j][k]);az=v(1);alt=v(2);dist=v(5)+1.25*(Math.max(0,316-display)/55)**2+15*clampAt(1550,1669)+3.9*clampAt(1669,1712);target.set(v(3),v(4),0).applyEuler(new T.Euler(-alt,az,0,'YXZ'))}
+ if(cinema)frame(...cinemaFrame(display))
+ else if(locked){let t=(display-316)/3,j=Math.max(0,Math.min(Math.floor(t),lens17.length-2)),v=k=>lens17[j][k]+(t-j)*(lens17[j+1][k]-lens17[j][k]);az=v(1);alt=v(2);dist=v(5)+1.25*(Math.max(0,316-display)/55)**2+15*clampAt(1550,1669)+3.9*clampAt(1669,1712);target.set(v(3),v(4),0).applyEuler(new T.Euler(-alt,az,0,'YXZ'))}
 
  else if(abdomenCam22&&n>=1008&&n<=1186){
 
@@ -8147,6 +8199,26 @@ audio.onended=()=>{pause();show(1700)}
 
 let canvas=renderer.domElement
 
+const cinemaButton=el('#cinema')
+function setCinema(enabled){
+ cinema=enabled
+ cinemaButton.setAttribute('aria-pressed',String(cinema))
+ if(cinema){
+  if(inspecting)inspectionToggle(false)
+  locked=true
+  view42=-1
+  el('#surface42').value=''
+  el('#mode').textContent='Detail view'
+ }
+ delta=tilt=0
+ magnify=1
+}
+setCinema(cinema)
+cinemaButton.onclick=()=>{
+ setCinema(!cinema)
+ if(quad)multi.click()
+ else show(current)
+}
 const multi=document.querySelector('#multi'),views=document.querySelector('#views')
 let quad=false
 const angles=[[0,0],[0,.06],[1.62,.18],[-2.84,.44]]
@@ -8282,6 +8354,7 @@ function quadRender(n){
  renderer.render(paper38,ortho38)
 }
 multi.onclick=()=>{
+ if(!quad && cinema)setCinema(false)
  quad=!quad;fingers.clear();dirty=-1;renderer.setPixelRatio(Math.min(devicePixelRatio,quad?1.25:2))
  multi.setAttribute('aria-pressed',String(quad))
  multi.lastElementChild.textContent=quad?'Single View':'4 Views'
