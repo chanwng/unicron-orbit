@@ -81,6 +81,7 @@ export const separate = [
   ['Elbow bearing','Shoulder race'], ['Elbow bearing','Shoulder bowl'],
   ['Shoulder','Breastplate'], ['Shoulder bowl','Breastplate'],
   ['Shoulder','chest • guided hinge'], ['Shoulder bowl','chest • guided hinge'],
+  ['Wing catch','Orbital spar'], ['Strut flange','Orbital spar'],
   ['Wrist way','Wrist shoe'], ['Flexor motor','Wrist way'],
   ['Wrist collar','Wrist bezel'], ['Wrist vernier','Wrist bezel'],
   ['Pauldron pivot','Acromion cheek'], ['Pauldron pivot','Acromion axle'],

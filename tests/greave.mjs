@@ -131,6 +131,8 @@ const magazines=named('Pauldron magazine'), pads=named('Pauldron saddle')
 const wells=named('Rotary well'), cuffs=named('Wrist bezel')
 assert.deepEqual([wells.length,cuffs.length,pads.length],[2,2,2])
 const catches=named('Wing catch'), hubs=named('Ring bearing'), seats=named('Ring saddle')
+const wingArms=named('Ring main arm'), flanges=named('Strut flange')
+assert.deepEqual([wingArms.length,flanges.length],[6,6])
 const yaw=named('Waist pivot')[0], deck=[named('Service floor')[0].children[0],named('Waist bolster')[0].children[0]]
 const sectors=named('Sector')
 const spindles=named('Door spindle'), guides=named('Spindle guide')
@@ -261,6 +263,17 @@ function checkSupports(frame,tag){
     assert(contact.intersectObject(race.getObjectByName('Shoulder T rail'),true).some(h=>h.object.isMesh),'Thrust clearance'+tag)
   }
   for(const [i,hook] of catches.entries()){
+    const arm=wingArms[i], collar=flanges[i], tubes=arm.children
+    assert.equal(tubes.length,16)
+    assert(at(arm,0,0,-.3541).distanceTo(origin(hubs[i]))<1e-6,'Detached wing journal'+tag)
+    assert(at(collar,0,0,.8795).distanceTo(origin(hook))<1e-6,'Off-axis wing catch'+tag)
+    assert(at(tubes.at(-1),0,0,.746).distanceTo(at(collar,0,0,.549))<1e-6,'Flange end stop'+tag)
+    assert(at(arm,0,0,tubes.at(-1).position.z+.197).distanceTo(origin(collar))<1e-6,'Flange alignment'+tag)
+    let lastZ=0
+    for(const tube of tubes){
+      assert(tube.position.z>=lastZ && tube.position.z-lastZ<.746 && tube.scale.z===1,'Wing stage stroke'+tag)
+      lastZ=tube.position.z
+    }
     const j=i%3, engage=j===0?969:985
     if(j===2 || frame<=686 || frame>=engage+27)
       assert(origin(hook).distanceTo(origin(seats[i]))<1e-6,'Wing unseated'+tag)
@@ -642,6 +655,8 @@ for(const n of frames){
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){
+    if(n===261 || n===808 || n===809 || n===883 || n===1012 || n===1490)
+      for(const arm of wingArms)scan(arm,arm,n,'Wing joint')
     if(n<=336)for(const unit of opening)scan(unit,unit,n,unit.parent.name)
     for(const unit of tracked)scan(unit,unit,n,unit.parent.name)
     for(const pad of feet)scan(pad,pad,n,'Calf support')

@@ -2963,18 +2963,20 @@ for(let [si,name] of ['Right','Left'].entries()){
 
 let boss=group(shell,'Ring saddle'),rootHub=group(rack,'Ring bearing',.292,.388,-.12)
 
-let fork=telescope(shell,'Ring main arm',16,.784,.122,D,0xc67831,.484)
-
-
-
-
-
-for(let hub11 of [boss]){
-
-for(let [z,col,rad] of [[-.14,N,.249],[-.043,O,.229],[.034,G,.194],[.097,D,.156],[.144,0xe4ab51,.078]])
-
- rod(hub11,col,[0,0,z],[0,0,z+.087],rad,rad,16,0)
-
+// Both journals carry the strut on their axis. Each of the sixteen
+// sections translates in a bore, with a minimum overlap at full span.
+const fork=group(shell,'Ring main arm')
+const stages=[]
+for(let i=0;i<16;i++){
+ const sleeve=group(fork,'Wing sleeve')
+ const r=.122-.0039*i
+ bearingRing(sleeve,i?0xc67831:D,0,r-.003,r,.746,24)
+ stages.push(sleeve)
+}
+let zSeat=-.148
+for(const [col,rad,len] of [[N,.249,.097],[O,.229,.078],[G,.194,.064],[D,.156,.048],[0xe4ab51,.112,.092]]){
+ disc(boss,col,0,0,zSeat+len/2,rad,len,24)
+ zSeat+=len
 }
 
 const az49=group(rootHub,'Wing journal')
@@ -3011,17 +3013,17 @@ for(let k of [-1,1]){
 
 }
 
-let catch49=group(shell,'Wing catch')
- rod(catch49,D,[0,.056,0],[0,.222,0],.156,.137,16,0)
- rod(catch49,G,[0,.092,0],[0,.121,0],.16,.159,16,0)
- const lamp49=put(catch49,new T.Mesh(new T.CylinderGeometry(.155,.154,.036,16),new T.MeshBasicMaterial({color:0x79eeff,transparent:true})),0,.147,0)
- let sleeve11=group(shell,'Strut flange')
-
-rod(sleeve11,N,[0,-.31,0],[0,.31,0],.157,.157,12,0)
-
-for(let a of [-.25,-.182,.172,.248])rod(sleeve11,G,[0,a,0],[0,a+.049,0],.178,.178,12,0)
-
-
+const catch49=group(shell,'Wing catch')
+ disc(catch49,D,0,0,.2492,.082,.036,24)
+ disc(catch49,G,0,0,.2782,.09,.022,24)
+ const lamp49=put(catch49,new T.Mesh(new T.CylinderGeometry(.087,.087,.017,24),new T.MeshBasicMaterial({color:0x79eeff,transparent:true})),0,0,.2977)
+ lamp49.rotation.x=pi/2
+ // The flange is carried on the narrowest tube. Leave the full bore
+ // open, even with all the larger stages retracted inside the flange.
+ const sleeve11=group(shell,'Strut flange')
+ bearingRing(sleeve11,N,0,.126,.137,.549,24)
+ for(const a of [.019,.089,.405,.483])bearingRing(sleeve11,G,a,.1371,.145,.046,24)
+ bearingRing(sleeve11,B,.5491,.058,.127,.024,24)
 
  rings.push(()=>{
 
@@ -3095,7 +3097,9 @@ let spread47=.68*(1-j)*(1-clampAt(668,783))
  const span49=foot11.distanceTo(dock)
  dock.lerp(foot11,free49*Math.max(0,1-1.54/span49))
  catch49.position.copy(dock)
- catch49.quaternion.setFromUnitVectors(up,foot11.clone().sub(dock).normalize())
+ const inward=foot11.clone().sub(dock).normalize()
+ catch49.quaternion.setFromUnitVectors(zAxis,inward)
+ boss.quaternion.copy(catch49.quaternion)
  lamp49.material.opacity=.12+.88*free49
  
 
@@ -3107,12 +3111,13 @@ let spread47=.68*(1-j)*(1-clampAt(668,783))
  const local49=v.clone().transformDirection(base29.matrixWorld.clone().invert())
  az49.rotation.y=Math.atan2(local49.z,-local49.x)
  joint49.rotation.z=-Math.asin(Math.max(-1,Math.min(1,local49.y)))
- fork(foot11.clone().addScaledVector(v,.354),dock.clone().addScaledVector(v,-.218))
-  plate15.rotation.z=Math.atan2(dir.y,dir.x)
-
- sleeve11.position.copy(dock).addScaledVector(v,-.574)
-
- sleeve11.quaternion.setFromUnitVectors(up,v)
+ fork.position.copy(foot11).addScaledVector(v,.3541)
+ fork.quaternion.setFromUnitVectors(zAxis,v)
+ const stroke=foot11.distanceTo(dock)-.3541-.3305-.746
+ for(let i=0;i<stages.length;i++)stages[i].position.z=stroke*i/15
+ plate15.rotation.z=Math.atan2(dir.y,dir.x)
+ sleeve11.position.copy(dock).addScaledVector(v,-.8795)
+ sleeve11.quaternion.copy(fork.quaternion)
 
 }
 
