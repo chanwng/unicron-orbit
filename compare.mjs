@@ -14,8 +14,25 @@ for(const tag of tags){
   await mkdir(dir,{recursive:true})
   const player=file('src/orbit.js').replace("'data:audio/mp4;base64,__ORBIT_MIX__'",'')
   const bridge=`
-  window.renderComparison=(n,x,y,z)=>{
+  const closeCamera=C.clone()
+  const detailShin=rigs[1].shin
+  detailShin.traverse(o=>o.layers.enable(12))
+  S.traverse(o=>{if(o.isLight)o.layers.enable(12)})
+  closeCamera.layers.set(12)
+  window.renderComparison=(n,x,y,z,detail)=>{
     delta=x; tilt=y; magnify=z; show(n)
+    if(detail){
+      const focus=detailShin.localToWorld(new V(0,-1.67,.12))
+      const orientation=detailShin.getWorldQuaternion(new Q())
+      const distance=6.8*z*Math.max(1,1.12/C.aspect)
+      closeCamera.aspect=C.aspect
+      closeCamera.fov=36
+      closeCamera.updateProjectionMatrix()
+      closeCamera.position.set(0,0,-distance).applyEuler(new T.Euler(y+.18,x-.42,0,'YXZ')).applyQuaternion(orientation).add(focus)
+      closeCamera.up.set(0,1,0).applyQuaternion(orientation)
+      closeCamera.lookAt(focus)
+      print38(S,closeCamera)
+    }
     return current
   }
   `

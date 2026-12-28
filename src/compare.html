@@ -11,13 +11,14 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 @media(max-width:740px){header,footer{padding:5px}small{display:none}button,select{padding:5px}}
 </style>
 <header><b>UNICRON · 버전 비교</b><select aria-label="현재 버전"></select><button id="swap"></button><small>V 키로 전환 · 드래그로 회전 · 휠로 확대</small>
-<nav><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="518">무릎</button><button id="reset">시점 초기화</button></nav></header>
+<nav><button id="detail" aria-pressed="false">정강이 확대</button><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="518">무릎</button><button id="reset">시점 초기화</button></nav></header>
 <main></main>
-<footer><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
+<footer><button id="play">합체 재생</button><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
 <script>
 const versions=__VERSIONS__, main=document.querySelector('main'),slider=document.querySelector('input')
 const params=new URLSearchParams(location.search)
 slider.value=params.get('frame')||518
+let detail=params.get("view")==="shin"
 let yaw=0,pitch=0,zoom=1,scheduled=false
 const select=document.querySelector('select'),swap=document.querySelector('#swap')
 const frames=new Map()
@@ -57,7 +58,7 @@ function schedule(){
    const render=frames.get(active).contentWindow.renderComparison
    const output=document.querySelector('output')
    try{
-     output.textContent=render?.(n,yaw,pitch,zoom)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
+     output.textContent=render?.(n,yaw,pitch,zoom,detail)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
    }catch{output.textContent='렌더링 오류'}
    for(const b of document.querySelectorAll('[data-n]'))b.classList.toggle('active',+b.dataset.n===n)
  })
@@ -71,5 +72,34 @@ for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>seek(b.datase
 main.onpointerdown=e=>{e.preventDefault();main.setPointerCapture(e.pointerId)}
 main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.008;pitch+=e.movementY*.008;schedule()}}
 main.onwheel=e=>{e.preventDefault();zoom=Math.max(.16,Math.min(3,zoom*Math.exp(.001*e.deltaY)));schedule()}
+const detailButton=document.querySelector('#detail'),play=document.querySelector('#play')
+let raf=0
+function stopClip(){
+ cancelAnimationFrame(raf);raf=0;play.textContent='합체 재생'
+}
+function setDetail(on){
+ detail=on
+ detailButton.classList.toggle('active',on)
+ detailButton.setAttribute('aria-pressed',String(on))
+ detailButton.textContent=on?'전체 보기':'정강이 확대'
+ yaw=pitch=0;zoom=1;schedule()
+}
+detailButton.onclick=()=>setDetail(!detail)
+play.onclick=()=>{
+ if(raf){stopClip();return}
+ if(!detail)setDetail(true)
+ const start=performance.now()
+ play.textContent='정지'
+ function tick(t){
+   const n=Math.min(565,340+Math.floor((t-start)/40))
+   seek(n)
+   if(n<565)raf=requestAnimationFrame(tick)
+   else stopClip()
+ }
+ raf=requestAnimationFrame(tick)
+}
+slider.addEventListener('input',stopClip)
+for(const b of document.querySelectorAll('[data-n],#prev,#next'))b.addEventListener('click',stopClip)
+setDetail(detail)
 activate(active)
 </script></html>
