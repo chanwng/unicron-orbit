@@ -123,6 +123,33 @@ const saddles=named('Wrist tooth saddle')
 const gauntlets=named('wrist 1'), mounts=named('Gauntlet seat')
 assert.deepEqual([gauntlets.length,mounts.length],[2,2])
 const gauntletFrames=[]
+const planetSkins=['wrist','chest','shoulder','flank','shin','hip','calf','back','collar','sole']
+  .flatMap(k=>named(k+' • guided hinge')).flatMap(g=>g.children.filter(o=>o.isMesh))
+assert.equal(planetSkins.length,74)
+function checkShell(frame){
+  // Only the rigid skins here. Thrusters, mounts and links are checked separately.
+  const skins=planetSkins.map(mesh=>({mesh,matrix:mesh.matrixWorld,
+    box:new three.Box3().setFromBufferAttribute(mesh.geometry.attributes.position).applyMatrix4(mesh.matrixWorld)}))
+  for(const [i,a] of skins.entries())for(let j=0;j<i;j++){
+    const b=skins[j]
+    if(a.box.intersectsBox(b.box))assert(!intersects(a,b),a.mesh.name+' crossed '+b.mesh.name+' F'+frame)
+  }
+  if(frame!==261)return
+  for(const plate of planetSkins){
+    const wrist=plate.name==='wrist 1',nx=wrist?25:21,ny=wrist?21:15
+    for(let j=0;j<nx*ny;j++){
+      // The flank return pivots on its own recessed pin.
+      if(plate.name==='flank 5' && j%nx>=17)continue
+      const v=new three.Vector3().fromBufferAttribute(plate.geometry.attributes.position,j).applyMatrix4(plate.matrixWorld)
+      v.y-=.62
+      assert(Math.abs(v.length()-4.48)<1e-5,plate.name+' outside shell')
+      if(/^(sole|collar|calf|back) /.test(plate.name) && (j%nx===0 || j%nx===20)){
+        const width=Math.abs(v.x)
+        if(width<.15 && Math.hypot(v.x,v.z)>.3)assert(width<.0072,'Meridian gap '+plate.name)
+      }
+    }
+  }
+}
 const foldedEdges=['chest 1','shin 1'].flatMap(named)
 const yokes=named('Outer yoke')
 assert.equal(yokes.length,2)
@@ -829,6 +856,7 @@ for(const n of frames){
   groupCache=new Map()
   checkJoints(n)
   checkFlankTravel(n)
+  if(!target && n<=410)checkShell(n)
   for (const leg of legs) inspect(leg,n)
   for(const [groups,other] of pairs)for(const group of groups)scan(group,group,n,other[0].name,other)
   if(!target){

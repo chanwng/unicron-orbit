@@ -3732,6 +3732,7 @@ for(let [si,r] of rigs.entries()){
 
  let heavy=['shoulder','hip','back','calf','sole','collar'].includes(kind)
 
+ const fitted=heavy && kind!=='flank'
  let shellRise=['shoulder','hip'].includes(kind)?.398:heavy?.091:0
 
  let wall=heavy&&kind!=="shoulder"&&i==count-1?depth+shellRise*.819:depth
@@ -3748,20 +3749,27 @@ for(let [si,r] of rigs.entries()){
  if(kind==='flank')phi+=(k?.026:.009)*Math.max(0,1-6*v)
  // A shallow corner relief clears the spindle after the plate turns over.
  if(kind==='chest')theta-=.0058*(1-clampAt(.14,.29,v))*u
- let z=(kind==="shoulder"?4.48:R)-wall*k
+ // The mounting depths differ on each layer, but all exposed panels
+ // are cut on the same sphere. Offset the centre, never the seam.
+ if(fitted)theta=mid+(u-.5)*(span-.0032)
+ let z=(fitted?4.48:R)-wall*k
 
  let pt=new V(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi)).multiplyScalar(z).applyQuaternion(inv)
 
- if(kind==='shoulder')pt.z+=R-4.48
+ if(fitted)pt.z+=R-4.48
  // Match the outer edges to one spherical band. The last hinge
  // stays on its original radial plane underneath the return.
  if(kind==='flank'&&!k){
    // Leave the last hinge edge on its machined seat.
-   const az=theta-mid
-   const widen=i===4?1-u:1
-   pt.x+=(4.48-R)*Math.cos(phi)*Math.sin(az)*widen
-   pt.y=(R+(4.48-R)*v)*Math.sin(phi)-(i===4?.042:0)*Math.max(0,1-6*v)
-   pt.z+=(4.48-R)*Math.cos(phi)*(Math.cos(az)-1)*widen
+   // Keep the hinge end on its pin and return the bevel to the inside.
+   const lat=c+(d-c)*(.003+.994*v)
+   const shellPoint=new V(Math.sin(theta)*Math.cos(lat),Math.sin(lat),Math.cos(theta)*Math.cos(lat)).multiplyScalar(4.48).applyQuaternion(inv)
+   shellPoint.z+=R-4.48
+   if(i===4){
+     const hingeY=(R+(4.48-R)*v)*Math.sin(phi)-.042*Math.max(0,1-6*v)
+     shellPoint.lerp(new V(pt.x,hingeY,pt.z),clampAt(.82,1,u))
+   }
+   pt.copy(shellPoint)
  }
  // Sample the folded faces on the same sphere as the gauntlet.
  // Keep each rear face in its original bearing seat.
@@ -3863,7 +3871,7 @@ for(let [si,r] of rigs.entries()){
 
  if(kind!='wrist'){
 
- let batches16=new Map();let lipRadius=(kind==="shoulder"?4.48:R)-wall-.009
+ let batches16=new Map();let lipRadius=(fitted?4.48:R)-wall-.009
 
  function flange16(u0,u1,v0,v1,paint,off=0){
 
@@ -3879,7 +3887,7 @@ for(let [si,r] of rigs.entries()){
 
  let pt=new V(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi)).multiplyScalar(lipRadius+off).applyQuaternion(inv)
 
- if(kind==="shoulder")pt.z+=R-4.48
+ if(fitted)pt.z+=R-4.48
  pts.push(pt.toArray())
 
  if(a&&b)ids.push(2*a-2,2*a-1,2*a,2*a-1,2*a+1,2*a)
@@ -4036,9 +4044,9 @@ if(!rim40 && kind!=='shoulder' && !(i===3 && (kind==='hip'||kind==='sole'))){
  if(!cover){
  const innerEdge=(kind==='flank'&&i===3)||(kind==='back'&&i===1)
  const left=lt+(innerEdge?.002:-.008),right=rt+(kind==='chest'?-.003:.008)
- const sill=kind==='flank'?lo+.031:lo-.008
+ const sill=kind==='flank'?lo+.031:kind==='collar' && c<1?lo+.018:lo-.008
  patch40(left,right,sill,sill+.027,r40,shade)
- patch40(left,right,hi-.019,kind==='flank'?hi-.003:hi+.008,r40,shade)
+ patch40(left,right,hi-.019,kind==='hip'?hi-.012:kind==='flank'?hi-.003:hi+.008,r40,shade)
  patch40(innerEdge?left:lt-.013,lt+.013,sill+.027,hi-.019,r40,shade)
  patch40(rt-.013,kind==='chest'?right:rt+.013,sill+.027,hi-.019,r40,shade)
  }else{
@@ -4579,6 +4587,20 @@ if(['flank','hip','collar','sole'].includes(kind)){
  }
  }
 
+ // Give the mirrored edges room while their radial stacking planes separate.
+ if(['sole','calf','back','collar'].includes(kind)){
+  const open=1-intro39
+  const pole=kind==='sole'||kind==='collar'
+  const fan=clampAt(289,317,shellFrame52)*(1-clampAt(338,420))
+  const lift=pole?(count===5?.42:.26):.19
+  for(const {m} of sectors)m.position.add(new V(0,0,fan*lift).applyQuaternion(m.quaternion))
+  if(kind==="back"){
+   pivot.add(new V(0,0,fan*lift).applyQuaternion(direction))
+   for(const {m} of sectors)m.position.z-=fan*lift
+  }
+  pivot.x+=(pole?.116:.055)*open*(1-clampAt(kind==='calf'?483:453,kind==='calf'?529:480))
+  if(pole && count===3)pivot.y+=Math.sign(c)*.71*fan
+ }
  if(kind==='back'){
  pivot.add(new V(0,0,1.68*(clampAt(343,390)-clampAt(465,514))).applyQuaternion(direction))
  pivot.z-=1.195*(clampAt(451,523)-run)
@@ -6301,6 +6323,13 @@ for(let a of stacks){
 
  let mid=normal(10,7),h=normal(10,14).distanceTo(normal(10,0)),w=normal(20,7).distanceTo(normal(0,7))
 
+ // The internal frame stays on its original mounting circle.
+ if(['back','calf','sole','collar','hip'].includes(a.kind)){
+  const depth=a.sectors.at(-1).R
+  const span=Math.asin(w/(2*Math.sqrt(4.48**2-mid.y**2)))
+  h*=depth/4.48
+  w*=depth/4.48*Math.sin(span-.0005)/Math.sin(span)
+ }
  let sidewall=group(surf,'Armored return web')
 
  sidewall.position.copy(mid)
