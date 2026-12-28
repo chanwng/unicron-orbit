@@ -7,7 +7,8 @@
     "prebuild": "node tests/greave.mjs --quick",
     "build": "node build.mjs",
     "test": "node tests/greave.mjs 261 1700",
-    "inspect": "node tests/greave.mjs"
+    "inspect": "node tests/greave.mjs",
+    "compare": "npm run build && node compare.mjs"
   },
   "dependencies": {
     "three": "0.160.0"

@@ -1,0 +1,31 @@
+import {execFileSync} from 'node:child_process'
+import {mkdir,readFile,writeFile} from 'node:fs/promises'
+
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:16*1024*1024})
+const tags=git('tag','--sort=version:refname').split('\n').filter(t=>/^v\d+\.\d+(\.\d+)?$/.test(t))
+if(tags.length<2) throw Error('Two local version tags are required')
+const three=await readFile('node_modules/three/build/three.min.js','utf8')
+const versions=[]
+for(const tag of tags){
+  const rev=git('rev-parse','--short',tag+'^{commit}').trim()
+  const file=name=>git('show',rev+':'+name)
+  if(JSON.parse(file('package.json')).dependencies.three!=='0.160.0')throw Error('Check Three.js compatibility for '+tag)
+  const dir='dist/versions/'+rev
+  await mkdir(dir,{recursive:true})
+  const player=file('src/orbit.js').replace("'data:audio/mp4;base64,__ORBIT_MIX__'",'')
+  const bridge=`
+  window.renderComparison=(n,x,y,z)=>{
+    delta=x; tilt=y; magnify=z; show(n)
+    return current
+  }
+  `
+  const html=file('src/index.html').replace('</html>',
+    '<style>header,footer,#multi,#views{display:none!important}#splash{background:#050920}</style></html>')
+    .replaceAll('orbit.svg','../../orbit.svg')
+  await writeFile(dir+'/index.html',html)
+  await writeFile(dir+'/orbit.js',three+'\n;\n'+player+'\n;'+bridge)
+  versions.push({tag,rev})
+}
+await writeFile('dist/compare.html',(await readFile('src/compare.html','utf8'))
+ .replace('__VERSIONS__',JSON.stringify(versions)))
+console.log('compare.html',versions)

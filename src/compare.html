@@ -1,0 +1,75 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicron Orbit · 버전 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:#060b16;color:#edf3ff;font:14px system-ui;display:flex;flex-direction:column}
+header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{padding:14px 2vw;background:#0e1626}header{justify-content:space-between}b{letter-spacing:2px}small{color:#adc1d9}
+button,select{color:inherit;background:#18253b;border:1px solid #39475d;padding:8px 11px;border-radius:7px;cursor:pointer}
+button:hover,button.active{color:#ff9a56;border-color:#fb883e}main{position:relative;flex:1;min-height:0;cursor:grab;background:#29344a;touch-action:none;user-select:none;-webkit-user-select:none}
+iframe{position:absolute;inset:0;border:0;width:100%;height:100%;pointer-events:none;visibility:hidden}iframe.current{visibility:visible}
+input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;color:#ffad70}
+@media(max-width:740px){header,footer{padding:5px}small{display:none}button,select{padding:5px}}
+</style>
+<header><b>UNICRON · 버전 비교</b><select aria-label="현재 버전"></select><button id="swap"></button><small>V 키로 전환 · 드래그로 회전 · 휠로 확대</small>
+<nav><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="518">무릎</button><button id="reset">시점 초기화</button></nav></header>
+<main></main>
+<footer><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
+<script>
+const versions=__VERSIONS__, main=document.querySelector('main'),slider=document.querySelector('input')
+const params=new URLSearchParams(location.search)
+slider.value=params.get('frame')||518
+let yaw=0,pitch=0,zoom=1,scheduled=false
+const select=document.querySelector('select'),swap=document.querySelector('#swap')
+const frames=new Map()
+for(const {tag,rev} of versions) select.add(new Option(tag.toUpperCase()+' · '+rev,tag))
+const initial=versions.find(v=>v.tag===params.get('version'))||versions.at(-1)
+let active=initial.tag, previous=versions.filter(v=>v.tag!==active).at(-1).tag
+function activate(tag){
+ if(tag!==active){previous=active;active=tag}
+ select.value=active
+ swap.textContent=previous.toUpperCase()+'로 전환'
+ if(!frames.has(active)){
+   const frame=document.createElement('iframe')
+   frame.title=active.toUpperCase()
+   frame.tabIndex=-1
+   frame.onload=schedule
+   frame.src='versions/'+versions[select.selectedIndex].rev+'/index.html'
+   frames.set(active,frame)
+   main.append(frame)
+ }
+ for(const [id,frame] of frames){
+   frame.classList.toggle('current',id===active)
+   frame.setAttribute('aria-hidden',String(id!==active))
+ }
+ schedule()
+}
+select.onchange=()=>activate(select.value)
+swap.onclick=()=>activate(previous)
+document.addEventListener('keydown',e=>{
+ if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.code==='KeyV')activate(previous)
+})
+function schedule(){
+ if(scheduled)return
+ scheduled=true
+ requestAnimationFrame(()=>{
+   scheduled=false
+   const n=Number(slider.value)
+   const render=frames.get(active).contentWindow.renderComparison
+   const output=document.querySelector('output')
+   try{
+     output.textContent=render?.(n,yaw,pitch,zoom)===n?'F'+n+' · '+((n-261)/25).toFixed(2)+' s':'불러오는 중'
+   }catch{output.textContent='렌더링 오류'}
+   for(const b of document.querySelectorAll('[data-n]'))b.classList.toggle('active',+b.dataset.n===n)
+ })
+}
+function seek(n){slider.value=n;schedule()}
+slider.oninput=schedule
+document.querySelector('#prev').onclick=()=>seek(+slider.value-1)
+document.querySelector('#next').onclick=()=>seek(+slider.value+1)
+document.querySelector('#reset').onclick=()=>{yaw=pitch=0;zoom=1;schedule()}
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>seek(b.dataset.n)
+main.onpointerdown=e=>{e.preventDefault();main.setPointerCapture(e.pointerId)}
+main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.008;pitch+=e.movementY*.008;schedule()}}
+main.onwheel=e=>{e.preventDefault();zoom=Math.max(.16,Math.min(3,zoom*Math.exp(.001*e.deltaY)));schedule()}
+activate(active)
+</script></html>
