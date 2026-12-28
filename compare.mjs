@@ -28,6 +28,12 @@ for(const tag of tags){
   const reviewCamera=C.clone()
   const stations={
     damper:[0,-1.73,.24,3.92,1.57,0],
+    backplate:[0,-1.68,-.3,4.3,3.03,-.15],
+    launch:[2.75,3.2,3.71,4.9,-.7,.35],
+    wrist:[0,-2.18,.05,3.95,.04,1.08],
+    sealed:[1.73,2.06,1.95,2.82,.1,0],
+    pauldron:[3.12,3.98,.43,4.72,.45,.15],
+    flight:[3.57,4.43,-.48,7.75,1.18,.06],
     link:[3.14,2.04,3.38,6.23,-.95,0],
     socket:[2.05,1.8,-2.018,1.82,1.8,-.05],
     rim:[1.81,-1.24,.04,2.86,1.11,-.17],
@@ -46,7 +52,8 @@ for(const tag of tags){
     delta=x; tilt=y; magnify=z; show(n)
     if(stations[station]){
       const [u,v,w,range,az,alt]=stations[station]
-      const anchor=station==='damper'?detailShin:trunk
+      const anchor=['damper','backplate'].includes(station)?detailShin:
+        station==='wrist'?rigs[0].elbow:trunk
       reviewCamera.layers.set(anchor===detailShin?12:0)
       const focus=anchor.localToWorld(new V(u,v,w))
       const rotation=anchor.getWorldQuaternion(new Q())

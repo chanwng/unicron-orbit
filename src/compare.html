@@ -15,7 +15,13 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="">전체 장면</option>
 <option value="intro" data-frame="261">도입부 · 돌기</option>
 <option value="damper" data-frame="351">종아리 · 완충기</option>
-<option value="link" data-frame="491">어깨 · 접이 링크</option>
+<option value="backplate" data-frame="351">종아리 · 뒤판</option>
+<option value="link" data-frame="491">견갑 · 분리</option>
+<option value="launch" data-frame="575">견갑 · 안쪽 발사대</option>
+<option value="wrist" data-frame="704">손목 · 조임쇠</option>
+<option value="sealed" data-frame="912">가슴 · 셔터 닫힘</option>
+<option value="pauldron" data-frame="1280">견갑 · 어깨 안착</option>
+<option value="flight" data-frame="1490">견갑 · 제트 이륙</option>
 <option value="socket" data-frame="550">어깨 · 몸통 부착부</option>
 <option value="rim" data-frame="700">고관절 · 겉판 가장자리</option>
 <option value="iris" data-frame="890">가슴 · 원형 셔터</option>
@@ -29,7 +35,7 @@ input{flex:1;min-width:80px;accent-color:#ff893e}output{font:15px monospace;colo
 <option value="shoulder" data-frame="1210">어깨 · 지지축</option>
 </select><button id="detail" aria-pressed="false">정강이 확대</button><button data-n="261">수납</button><button data-n="331">2.8초</button><button data-n="391">5.2초</button><button data-n="517">등판</button><button data-n="518">무릎</button><button data-n="909">종아리 체결</button><button id="reset">시점 초기화</button></nav></header>
 <main></main>
-<footer><button id="play">합체 재생</button><button id="dock">겉판 체결 재생</button><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
+<footer><button id="play">합체 재생</button><button id="dock">겉판 체결 재생</button><button id="jets">견갑 재생</button><button id="prev" aria-label="이전 프레임">−1</button><input type="range" min="261" max="1700" value="518" aria-label="공통 프레임"><button id="next" aria-label="다음 프레임">+1</button><output></output></footer>
 <script>
 const versions=__VERSIONS__, main=document.querySelector('main'),slider=document.querySelector('input')
 const params=new URLSearchParams(location.search)
@@ -96,11 +102,11 @@ main.onpointerdown=e=>{e.preventDefault();main.setPointerCapture(e.pointerId)}
 main.onpointermove=e=>{if(main.hasPointerCapture(e.pointerId)){yaw-=e.movementX*.008;pitch+=e.movementY*.008;schedule()}}
 main.onwheel=e=>{e.preventDefault();zoom=Math.max(.16,Math.min(3,zoom*Math.exp(.001*e.deltaY)));schedule()}
 const detailButton=document.querySelector('#detail'),play=document.querySelector('#play')
-const dock=document.querySelector('#dock')
+const dock=document.querySelector('#dock'),jets=document.querySelector('#jets')
 let raf=0,playing=null
 function stopClip(){
  cancelAnimationFrame(raf);raf=0;playing=null
- play.textContent='합체 재생';dock.textContent='겉판 체결 재생'
+ play.textContent='합체 재생';dock.textContent='겉판 체결 재생';jets.textContent='견갑 재생'
 }
 function setDetail(on){
  station.value=""
@@ -116,7 +122,12 @@ function clip(button,first,last){
  stopClip()
  if(pause)return
  playing=button
- if(!detail)setDetail(true)
+ if(button===jets){
+   if(!['pauldron','flight','launch'].includes(station.value)){
+     setDetail(false)
+     station.value='pauldron'
+   }
+ }else if(!detail)setDetail(true)
  const start=performance.now()
  button.textContent='정지'
  function tick(t){
@@ -129,6 +140,10 @@ function clip(button,first,last){
 }
 play.onclick=()=>clip(play,340,565)
 dock.onclick=()=>clip(dock,800,930)
+jets.onclick=()=>{
+ const range={launch:[535,631],flight:[1440,1550],pauldron:[1000,1115]}
+ clip(jets,...(range[station.value]||range.pauldron))
+}
 slider.addEventListener('input',stopClip)
 for(const b of document.querySelectorAll('[data-n],#prev,#next'))b.addEventListener('click',stopClip)
 station.onchange=()=>{
