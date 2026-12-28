@@ -2223,8 +2223,8 @@ for(const s of [-1,1]){
 }
 // The inner shell carries the magazine even while the three leaves stack.
 // Its bottom plate is the magnetic contact face on the shoulder crown.
-// 0.262562 from shell origin to web face, then 0.4245 to the contact pads.
-const rackDepth=.687062, dockTilt=1.30, dockX=1.069, dockY=-.235
+// −0.0635 from shell origin to web face, then 0.4245 to the contact pads.
+const rackDepth=.3611, dockTilt=1.30, dockX=1.069, dockY=-.235
 function rocketRack(web,faceZ){
  const rack=group(web,'Pauldron magazine',0,0,faceZ)
  const jets=[]
@@ -3567,13 +3567,13 @@ for(let [si,r] of rigs.entries()){
 
  if(count%2==0)order+=.5
 
- let angle=(kind==="shoulder"?-order:order)*span
+ let angle=order*span
 
  let heavy=['shoulder','hip','back','calf','sole','collar'].includes(kind)
 
  let shellRise=['shoulder','hip'].includes(kind)?.398:heavy?.091:0
 
- let wall=heavy&&i==count-1?depth+shellRise*.819:depth
+ let wall=heavy&&kind!=="shoulder"&&i==count-1?depth+shellRise*.819:depth
 
  const R=rad+shellRise-pitch*i,nx=kind=='wrist'?24:20,ny=kind=='wrist'?20:14,n=(nx+1)*(ny+1),verts=[],uv=[],face=[],rim=[],edge=[],per=[]
 
@@ -3581,24 +3581,21 @@ for(let [si,r] of rigs.entries()){
 
  for(let k=0;k<2;k++)for(let j=0;j<=ny;j++)for(let l=0;l<=nx;l++){
 
- let u=l/nx,v=j/ny,theta=kind==="wrist"?.0035+.352*u:mid+(u-.5)*(span-.0042),phi=kind==="wrist"?.159*(2*v-1):c+(d-c)*(.003+.994*v)
+ let u=l/nx,v=j/ny,theta=kind==="wrist"?.0035+.352*u:mid+(u-.5)*(span-.0042),phi=kind==="wrist"?.174*(2*v-1):c+(d-c)*(.003+.994*v)
 
- let z=R-wall*k
+ let z=(kind==="shoulder"?4.48:R)-wall*k
 
  let pt=new V(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi)).multiplyScalar(z).applyQuaternion(inv)
 
+ if(kind==='shoulder')pt.z+=R-4.48
  if(flip&&k)pt.z=R-depth+.41*(R-depth-pt.z)
  if(kind==='chest'&&k)pt.z=R-.34
 
  if(kind=='wrist'){
 
- // Fixed gauntlet. Its inner seat matches the forearm casting and its
- // exposed face is a spherical segment in the folded elbow frame.
- const row=4+l*2/3
- const [cx,cy,cz]=r.elbow.userData.cast15(Math.floor(row/4),row%4/4,pi+(10-j)*pi/48)
- if(k)pt.set((1.83+cy)*1.023*.986,cx*1.023*.755,rad-cz*1.023*.81+.002)
- else pt.multiplyScalar(4.48/R).add(new V(0,0,rad-3.214))
-
+ // One constant-gauge skin. In the folded pose both faces are
+ // concentric with the planet, not a wedge extruded to the barrel.
+ pt.multiplyScalar((4.48-.045*k)/z).add(new V(0,0,rad-3.214))
  }
 
  verts.push(...pt.toArray());uv.push(u,v)
@@ -3619,6 +3616,19 @@ for(let [si,r] of rigs.entries()){
 
  for(let i=0;i<per.length;i++){let a=per[i],b=per[(i+1)%per.length];rim.push(a,b,b+n,a,b+n,a+n)}
 
+ // Split rim normals from the painted faces to avoid dark scallops.
+ if(kind==='wrist'){
+   const copies=new Map()
+   for(let h=face.length;h<rim.length;h++){
+     const id=rim[h]
+     if(!copies.has(id)){
+       copies.set(id,verts.length/3)
+       verts.push(...verts.slice(id*3,id*3+3))
+       uv.push(...uv.slice(id*2,id*2+2))
+     }
+     rim[h]=copies.get(id)
+   }
+ }
  let g=new T.BufferGeometry()
 
  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex([...face,...rim]);g.computeVertexNormals()
@@ -3670,7 +3680,7 @@ for(let [si,r] of rigs.entries()){
 
  if(kind!='wrist'){
 
- let batches16=new Map();let lipRadius=R-wall-.009
+ let batches16=new Map();let lipRadius=(kind==="shoulder"?4.48:R)-wall-.009
 
  function flange16(u0,u1,v0,v1,paint,off=0){
 
@@ -3686,6 +3696,7 @@ for(let [si,r] of rigs.entries()){
 
  let pt=new V(Math.sin(theta)*Math.cos(phi),Math.sin(phi),Math.cos(theta)*Math.cos(phi)).multiplyScalar(lipRadius+off).applyQuaternion(inv)
 
+ if(kind==="shoulder")pt.z+=R-4.48
  pts.push(pt.toArray())
 
  if(a&&b)ids.push(2*a-2,2*a-1,2*a,2*a-1,2*a+1,2*a)
@@ -3746,25 +3757,30 @@ for(let [si,r] of rigs.entries()){
 
  panels.push({kind,m,n,R,i,tag:kind+(Math.abs(c)>1?'2':''),side:s,dep:wall,from,low:Math.min(c,d)+.0025,high:Math.max(c,d)-.0025,mid,half:span*.5-.003})
 
- if(kind==='shoulder' && i<2){
-   // Nested edge bands close the step between the magazine and the
-   // equatorial belt. Withdraw before the rigid leaves begin to stack.
-   const bands=group(m,'Pauldron rim')
-   for(let k=0;k<9;k++){
-     const points=[],faces=[]
-     for(const idx of per){
-       const v=new V().fromBufferAttribute(g.attributes.position,idx)
-       const j=points.length,p=(j+2)%(2*per.length)
-       const gain=1.0001+.001*k
-       for(const depth of [.004,.049])points.push([v.x*gain,v.y*gain,v.z-depth])
-       if((idx<19||idx>294&&idx<314)&&idx%21>0)faces.push(j,p,j+1,p,p+1,j+1)
-     }
-     const band=obj(bands,geo(points,faces),k===6?0xaa521e:k%3?D:B,0,0,0,0)
-     gate.push(()=>{band.position.z=-.037*k*(1-clampAt(282,305,shellFrame52))})
-   }
- }
-
  if(kind=='wrist'){
+
+ // Three short forged saddles key the thin plate to the curved
+ // barrel. The bearing surface uses its actual sampled vertices.
+ const base=group(m,'Gauntlet ribs')
+ const inner=(x,y)=>new V().fromBufferAttribute(g.attributes.position,n+25*y+x)
+ for(const col of [4,11,18]){
+   const points=[],indices=[]
+   for(let j=3;j<=17;j++)for(let l=0;l<=2;l++){
+     const row=col+l
+     const [x,y,z]=r.elbow.userData.cast15(Math.floor(row/4),row%4/4,pi+(10-j)*pi/48)
+     const pt=inner(col+l,j)
+     const h=points.length
+     points.push([(1.83+y)*1.023*.986,x*1.023*.755,rad-z*1.023*.81+.0003],
+       [pt.x,pt.y,pt.z-.0003])
+     function edge(a,b){indices.push(a,b,a+1,b,b+1,a+1)}
+     if(l&&j>3)indices.push(h-8,h-2,h,h-8,h,h-6,h-7,h+1,h-1,h-7,h-5,h+1)
+     if(l&&j===3)edge(h-2,h)
+     if(l&&j===17)edge(h,h-2)
+     if(j>3&&l===0)edge(h,h-6)
+     if(j>3&&l===2)edge(h-6,h)
+   }
+   obj(base,geo(points,indices),col===11?A:N,0,0,0,32)
+ }
 
  // Four independently pinned teeth per wrist. The seat follows the
  // tessellated crown of the actual shell along the equator (row 10).
@@ -3829,23 +3845,17 @@ function patch40(left,right,bottom,top,radius,mat,texture=false){
  strip.userData.slide=texture||right-left>.29&&cover&&vertical?null:vertical?new V(towards*(rim40?.41:.18),0,0):new V(0,towards*(rim40?.44:.16),0)
 }
 const lo=Math.min(c,d),hi=Math.max(c,d),lt=localMid-span/2,rt=localMid+span/2
-if(rim40){
- // The edge follows the same curved skin as the fixed gauntlet.
- trim.name='Wrist shell edging'
- const at=(x,y)=>new V().fromBufferAttribute(g.attributes.position,y*25+x).add(new V(0,0,.00015)).toArray()
- const vertices=[],indices=[]
- for(let y=0;y<=20;y++)for(let x=0;x<=24;x++){
-   const k=vertices.length
-   vertices.push(at(x,y))
-   if(x&&y&&(x===1||x===24||y===1||y===20))indices.push(k-26,k-1,k,k-26,k,k-25)
- }
- obj(trim,geo(vertices,indices),0xde7e24,0,0,0,0)
-}else{
- let r40=4.422-.0017*i
+// No duplicate strip on the gauntlet. The shoulder has its own
+// countersunk lip. Cut back only the returns bordering these panels.
+if(!rim40 && kind!=='shoulder'){
+ const r40=4.422-.0017*i
  if(!cover){
- patch40(lt-.008,rt+.008,lo-.008,lo+.019,r40,shade)
- patch40(lt-.008,rt+.008,hi-.019,hi+.008,r40,shade)
- for(let x of [lt,rt])patch40(kind==='flank'&&i===3&&x===lt?x+.002:x-.013,x+.013,lo+.019,hi-.019,r40,shade)
+ const innerEdge=(kind==='flank'&&i===3)||(kind==='back'&&i===1)
+ const left=lt+(innerEdge?.002:-.008),right=rt+(kind==='chest'?-.003:.008)
+ patch40(left,right,lo-.008,lo+.019,r40,shade)
+ patch40(left,right,hi-.019,kind==='flank'?hi-.003:hi+.008,r40,shade)
+ patch40(innerEdge?left:lt-.013,lt+.013,lo+.019,hi-.019,r40,shade)
+ patch40(rt-.013,kind==='chest'?right:rt+.013,lo+.019,hi-.019,r40,shade)
  }else{
  trim.name='Hip edge frame'
  patch40(rt+.016,1.934,-.174,.174,4.404,0x68361d)
@@ -4358,7 +4368,7 @@ if(['flank','hip','collar','sole'].includes(kind)){
  if(intro39>0){
  m.quaternion.slerp(new Q().setFromAxisAngle(rotationAxis,angle),intro39)
  // Lift the three pauldron panels radially before the wrist and iris pass.
- const rise=kind==='shoulder' ? 4.865-R+(.54*clampAt(289,320,shellFrame52)) : 4.48-R
+ const rise=kind==='shoulder' ? 4.48-R+(.925*clampAt(289,320,shellFrame52)) : 4.48-R
  let shift=new V(0,0,rise)
  m.position.lerp(shift.applyQuaternion(m.quaternion).add(center),intro39)
  }
@@ -5468,45 +5478,52 @@ for(let si=0;si<2;si++){
   [.816,.032],[.839,.032],[.839,.0553],[.903,.0553],[.903,-.0553],[.839,-.0553],[.839,-.032],[.816,-.032]]
  section57(fore,N,shoes,.165)
  section57(fore,O,[[.958,-.058],[.969,-.058],[.969,.058],[.958,.058]],.144)
- const stud=group(fore,'Clavicle ball',1.089,0,0)
- rod(fore,D,[.969,0,0],[1.025,0,0],.067,.038,20)
- obj(stud,new T.SphereGeometry(.064,48,32),B,0,0,0,0)
- const frontY=2.635, frontZ=.732
- const stay=group(pad,'Clavicle stay',1.829,frontY,frontZ)
- const stem=group(stay,'Clavicle trunnion')
- plate(stay,N,-.107,0,0,.0294,.226,.206,.014)
- for(const k of [-1,1]){
-  plate(stay,D,-.05,0,k*.093,.0848,.136,.038,.011)
-  disc(stay,D,0,0,k*.093,.068,.038,20)
-  disc(stay,O,0,0,k*.12,.053,.016,16)
-  disc(stay,G,0,0,k*.136,.032,.016,6)
+ const stud=group(fore,'Clavicle ball',1.12,0,0)
+ rod(fore,D,[.969,0,0],[1.024,0,0],.067,.038,20)
+ obj(stud,new T.SphereGeometry(.096,48,32),G,0,0,0,0)
+ // A wide sliding shelf carries an open tee. No pin or link restrains
+ // the shoulder ball. Lower the shelf before retracting it into the body.
+ const frontZ=.782
+ const stay=group(pad,'Clavicle stay',1.7073,2.62,frontZ)
+ const head=group(stay,'Clavicle head')
+ const cradle=group(head,'Open shoulder cup',0,.154,0)
+ const rails=[]
+ for(let j=0;j<3;j++){
+   const slide=group(stay,'Socket guide')
+   rails.push(slide)
+   const h=.075-j*.014,w=.11-j*.018
+   for(const k of [-1,1]){
+     box(slide,j===1?B:N,.088,0,k*(w-.007),.176,2*h,.014)
+     box(slide,j===1?B:N,.088,k*(h-.005),0,.176,.01,2*w-.028)
+   }
  }
- disc(stem,B,0,0,0,.056,.1478,20)
- const ram=group(stem,'Clavicle cylinder',.0561,0,0)
- ram.rotation.y=pi/2
- const liners=[]
- for(let j=0;j<4;j++){
-   const liner=group(ram,'Clavicle sleeve')
-   const radius=.071-j*.011
-   bearingRing(liner,[D,O,B,N][j],0,radius-.009,radius,.141,16)
-   liners.push(liner)
+ const cupProfile=[]
+ for(let j=0;j<=10;j++){
+   const theta=.79*j/10
+   cupProfile.push(new T.Vector2(0.0964*Math.sin(theta),-0.0964*Math.cos(theta)))
  }
- const nose=group(ram,'Clavicle head')
- disc(nose,G,0,0,-.079,.041,.016,16)
- disc(nose,D,0,0,-.068,.028,.006,16)
+ cupProfile.push(new T.Vector2(.093,-.0765),new T.Vector2(.096,-.088),
+   new T.Vector2(.074,-.116),new T.Vector2(.046,-.128),new T.Vector2(0,-.128))
+ obj(cradle,new T.LatheGeometry(cupProfile,40),B,0,0,0,0)
+ const ring=new T.TorusGeometry(.09,.005,6,40)
+ obj(cradle,ring,O,0,-.093,0,0).rotation.x=pi/2
+ plate(head,D,-.0195,-.009,0,.165,.058,.126,.015)
+ rod(head,O,[0,.0201,0],[0,.0259,0],.046,.046,24)
  const resolveStay=()=>{
-   stay.position.z=frontZ-.96*(1-clampAt(331,365))-.56*(1-clampAt(706,733))
+   stay.position.z=frontZ-.96*(1-clampAt(331,365))-.61*(1-clampAt(706,733))
    const center=new V(0,.355,0).applyQuaternion(r.swing.quaternion).add(r.socket.position)
    const a=-xAxis.clone().applyQuaternion(r.swing.quaternion).z,b=zAxis.clone().applyQuaternion(r.swing.quaternion).z
-   const az=Math.asin(T.MathUtils.clamp((frontZ-center.z)/(1.089*Math.hypot(a,b)),-1,1))-Math.atan2(a,b)
+   const az=Math.asin(T.MathUtils.clamp((frontZ-center.z)/(1.12*Math.hypot(a,b)),-1,1))-Math.atan2(a,b)
    const index=clampAt(670,736)-clampAt(1476,1490)
    fore.rotation.y=(-1.5-.82*clampAt(510,632)-3.04*(1-clampAt(350,371)))*(1-index)+(az-pi)*index
-   const axis=new V(1.089,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center).sub(stay.position)
-   const seat=clampAt(736,761)-clampAt(1456,1476)
-   stem.rotation.z=Math.atan2(axis.y,axis.x)*index
-   const stroke=(axis.length()-.2844)*seat
-   for(const [i,t] of liners.entries())t.position.z=stroke*i/3
-   nose.position.z=.228+stroke
+   const ball=new V(1.12,0,0).applyQuaternion(fore.quaternion).applyQuaternion(r.swing.quaternion).add(center)
+   const reach=clampAt(1056,1071)-clampAt(1464,1476)
+   const seat=clampAt(1071,1082)-clampAt(1456,1464)
+   const height=ball.y-.154-.064*(1-seat)
+   stay.position.y=2.64+(clampAt(1045,1056)-clampAt(1470,1478))*(height-2.64)
+   const travel=reach*(ball.x-stay.position.x-.2781)
+   for(const [i,part] of rails.entries())part.position.x=i*travel/2
+   head.position.x=.2781+travel
  }
  const track=group(guide47,'Shoulder T rail')
  section57(track,N,[[.743,-.123],[.783,-.123],[.799,-.105],[.799,.105],[.783,.123],[.743,.123]])

@@ -104,6 +104,8 @@ const saddles=named('Wrist tooth saddle')
 const gauntlets=named('wrist 1'), mounts=named('Gauntlet seat')
 assert.deepEqual([gauntlets.length,mounts.length],[2,2])
 const gauntletFrames=[]
+const shoulderSkins=[1,2,3].flatMap(j=>named('shoulder '+j))
+assert.equal(shoulderSkins.length,6)
 assert.equal(saddles.length,8)
 const shoulderFrames=named('Articulated side frame')
 const trackTypes=['Sternum jack','Reactor support','Amber support']
@@ -135,22 +137,31 @@ assert.deepEqual([shocks.length,braces.length,magazines.length,catches.length,se
 function checkSupports(frame,tag){
   for(const [i,stay] of stays.entries()){
     const head=stay.getObjectByName('Clavicle head')
-    const sleeves=stay.getObjectsByProperty('name','Clavicle sleeve')
-    assert.equal(sleeves.length,4)
+    const guides=stay.getObjectsByProperty('name','Socket guide')
+    const cup=head.getObjectByName('Open shoulder cup')
+    assert.equal(guides.length,3)
+    assert(cup && !stay.getObjectByName('Clavicle trunnion'),'Expected open cup'+tag)
     let prev=0
-    for(const {position:p} of sleeves){
-      assert(p.x===0 && p.y===0 && p.z>=prev && p.z-prev<.141,'Clavicle stroke'+tag)
-      prev=p.z
+    for(const {position:p} of guides){
+      assert(p.y===0 && p.z===0 && p.x>=prev && p.x-prev<.176,'Socket guide stroke'+tag)
+      prev=p.x
     }
-    const jaw=stay.getObjectByName('Clavicle trunnion')
-    assert(jaw.rotation.x===0 && jaw.rotation.y===0 && Math.abs(jaw.rotation.z)<.91,'Clavicle swivel'+tag)
-    if(frame>=761 && frame<=1456){
-      const p=head.worldToLocal(origin(balls[i]))
-      assert(Math.hypot(p.x,p.y)<1e-6 && Math.abs(p.z-.0003)<1e-6,'Front ball off axis'+tag)
-      const dir=new three.Vector3(0,0,1).transformDirection(head.matrixWorld)
-      const seat=new three.Raycaster(at(head,0,0,-.065),dir,0,.002)
-      assert(seat.intersectObject(balls[i].children[0],false).length,'Clavicle gap'+tag)
+    assert(Math.abs(head.position.x-prev-.2781)<1e-6,'Detached shelf'+tag)
+    if(frame>=1082 && frame<=1456){
+      const p=cup.worldToLocal(origin(balls[i]))
+      assert(p.length()<1e-6,'Ball off tee'+tag)
+      // Compare actual surfaces along the gravity axis, around the pole
+      // and eight positions in the bowl. The upper hemisphere stays open.
+      const down=new three.Vector3(0,-1,0).transformDirection(cup.matrixWorld)
+      for(let j=0;j<9;j++){
+        const r=j?.052:0,theta=j*Math.PI/4
+        const ray=new three.Raycaster(at(cup,r*Math.cos(theta),0,r*Math.sin(theta)),down,0,.1)
+        const sphere=ray.intersectObject(balls[i].children[0],false)[0]
+        const seat=ray.intersectObject(cup.children[0],false)[0]
+        assert(sphere && seat && seat.distance>=sphere.distance && seat.distance-sphere.distance<.0012,'Unsupported ball'+tag)
+      }
     }
+    if(frame>=1476)assert.equal(prev,0,'Shelf still extended'+tag)
   }
   for(const [i,guide] of guides.entries()){
     const spindle=spindles[Math.floor(i/2)]
@@ -280,6 +291,14 @@ function checkSupports(frame,tag){
 function connections(frame){
   const tag=' at F'+frame
   checkSupports(frame,tag)
+  if(frame<=289)for(const plate of shoulderSkins){
+    const p=plate.geometry.attributes.position
+    for(let j=0;j<21*15;j++){
+      const v=new three.Vector3().fromBufferAttribute(p,j).applyMatrix4(plate.matrixWorld)
+      v.y-=.62
+      assert(Math.abs(v.length()-4.48)<1e-5,'Raised shoulder skin'+tag)
+    }
+  }
   for(const [i,skin] of gauntlets.entries()){
     // A rigid exterior panel must keep all 6 DOFs relative to the forearm.
     const relative=mounts[i].parent.matrixWorld.clone().invert().multiply(skin.matrixWorld)
@@ -287,7 +306,10 @@ function connections(frame){
     assert(relative.elements.every((v,j)=>Math.abs(v-gauntletFrames[i].elements[j])<1e-6),'Loose forearm armour'+tag)
     if(frame<=289){
       const p=skin.geometry.attributes.position
-      for(let j=0;j<p.count/2;j++){
+      for(let j=0;j<25*21;j++){
+        const front=new three.Vector3().fromBufferAttribute(p,j)
+        const back=new three.Vector3().fromBufferAttribute(p,j+25*21)
+        assert(Math.abs(front.distanceTo(back)-.045)<1e-5,'Gauntlet thickness'+tag)
         const v=new three.Vector3().fromBufferAttribute(p,j).applyMatrix4(skin.matrixWorld)
         v.y-=.62
         assert(Math.abs(v.length()-4.48)<1e-5,'Equatorial radius'+tag)
