@@ -15,6 +15,31 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 [카메라 무빙으로 보기](http://127.0.0.1:8080/?camera=cinema)에서 Play를 누른다. 재생 중이거나 멈춘 상태에서 하단 Cinema 버튼으로 기본 시점과 전환할 수 있다. 좁은 화면에는 비디오카메라 아이콘이 표시된다. 시간은 그대로이고 사용자가 바꾼 회전과 확대는 초기화된다. 드래그와 확대 후 더블클릭하면 해당 프레임의 카메라로 돌아온다.
 
+## 공개 사이트 배포
+
+공개 주소는 [unicron-orbit.pages.dev](https://unicron-orbit.pages.dev/)이고 Cloudflare Pages 프로젝트 `unicron-orbit`에 파일을 직접 올린다. GitHub와 연결되어 있지 않아 푸시해도 갱신되지 않는다. `main` 브랜치로 올리면 바로 공개된다.
+
+Wrangler(Cloudflare 명령줄 도구) 로그인이 필요하다. `npx wrangler whoami`에 로그인되지 않았다고 나오면 사용자가 직접 `npx wrangler login`을 실행해 브라우저에서 승인한다.
+
+`dist/`에는 비교 페이지와 과거 버전도 있으므로 통째로 올리지 않는다. 플레이어 파일 네 개만 임시 폴더에 모아 올린다.
+
+```sh
+npm test && npm run build && (
+  site=$(mktemp -d) &&
+  cp dist/index.html dist/orbit.js dist/orbit.svg dist/start.jpg "$site" &&
+  npx wrangler pages deploy "$site" --project-name unicron-orbit --branch main --commit-dirty=true
+)
+```
+
+배포 후 아래 두 해시가 같은지 본다. 반영에 몇 초 걸릴 수 있다. 페이지에서 버전 번호와 하단 팬 고지도 확인한다.
+
+```sh
+shasum dist/orbit.js
+curl -s https://unicron-orbit.pages.dev/orbit.js | shasum
+```
+
+팬 고지와 저작권 안내 창은 [src/index.html](../src/index.html)의 `fan-notice`와 `fan-about`에 있다. 공개본에서 빠지지 않도록 배포본이 아닌 소스에서 고친다.
+
 ## 재현할 화면
 
 재생을 멈추고 타임라인을 선택한다. 방향키로 한 프레임씩 이동하며 왼쪽 위의 F 번호를 확인한다. 한 화면에서 드래그로 회전하고 휠로 확대한다.

@@ -7,6 +7,7 @@
 | 경로 | `~/Documents/Arts/Unicron` |
 | 저장소 | [chanwng/unicron-orbit](https://github.com/chanwng/unicron-orbit) |
 | 로컬 주소 | [http://127.0.0.1:8080/](http://127.0.0.1:8080/) |
+| 공개 주소 | [unicron-orbit.pages.dev](https://unicron-orbit.pages.dev/) · [배포 방법](runbook.md) |
 | 포트 | 8080, 루프백 전용 |
 | 서비스 | Python 정적 서버를 수동 실행한다. 상시 등록된 서비스는 없다. |
 | 실행 | `npm ci` → `npm run build` → [로컬 서버 실행](runbook.md) |
